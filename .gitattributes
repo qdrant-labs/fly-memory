@@ -1,0 +1,7 @@
+# Source downloads contain the workshop. Git retains its development history.
+/_internal/archive export-ignore
+/.github export-ignore
+
+# Review the generators and tests for these recorded outputs.
+/_maintainer/fly-memory-offline.html -diff
+/_internal/maze/static/recorded-scores.js -diff

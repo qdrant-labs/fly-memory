@@ -1,18 +1,19 @@
 """Check the saved build through real Qdrant queries and neural navigation."""
 
+from math import sqrt
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from qdrant_edge import Distance, EdgeConfig, EdgeShard, EdgeVectorParams, Point
 
-from . import learner, memory
+from . import fork_lab, learner, memory
 from .kernel import Kernel
 from .simulation import run
 from .workshop_world import WorkshopWorld
 
 
 def check_eligibility(backend, stage):
-    """Exercise the saved functions against eligible and incompatible records."""
+    """Exercise scope, threshold, result limit, and payload against real records."""
     vector = [1.0] + [0.0] * 191
     records = [
         (1, WorkshopWorld.id, memory.PROTOCOL, "A"),
@@ -69,13 +70,77 @@ def check_eligibility(backend, stage):
                         "Shared eligibility failed. scope() must require matching world "
                         "and protocol, and exclude this fly."
                     )
+            _check_retrieval(backend, shard, vector)
         finally:
             shard.close()
 
 
+def _check_retrieval(backend, shard, query):
+    payload = {
+        "world": WorkshopWorld.id,
+        "protocol": memory.PROTOCOL,
+        "source_fly": "D",
+        "outcome": "returned",
+    }
+
+    def remember(identifier, cosine):
+        # The query is the first unit vector, so its cosine is this first component.
+        vector = [cosine, sqrt(1 - cosine**2)] + [0.0] * (len(query) - 2)
+        backend.remember(shard, Point(identifier, {"view": vector}, payload))
+
+    def recall_ids():
+        hits = backend.recall(
+            shard, query, WorkshopWorld.id, protocol=memory.PROTOCOL, owner="D"
+        )
+        if any(hit.payload != payload for hit in hits):
+            raise ValueError(
+                "Recall payload failed. Set with_payload=True in recall()."
+            )
+        return [int(hit.id) for hit in hits]
+
+    remember(8, 0.901)
+    remember(9, 0.899)
+    identifiers = recall_ids()
+    if 9 in identifiers or 8 not in identifiers:
+        raise ValueError(
+            "Recall threshold failed. Use score_threshold=0.90 to keep the 0.901 "
+            "match and exclude the 0.899 match."
+        )
+
+    # Add 11 matches stronger than point 8, with increasing cosine scores.
+    stronger_matches = list(range(10, 21))
+    for offset, identifier in enumerate(stronger_matches):
+        remember(identifier, 0.91 + offset * 0.008)
+    if recall_ids() != stronger_matches[-10:][::-1]:
+        raise ValueError(
+            "Recall limit or ranking failed. Return the 10 nearest view matches "
+            "in descending score order."
+        )
+
+
 def check(stage, reference=False):
     backend = memory if reference else learner.load()
+    if stage == "policy":
+        probe = fork_lab.check_policy(
+            memory.decide if reference else backend.race_policy
+        )
+        return (
+            "Policy passed on empty, open, adverse, and conflicting evidence.\n" + probe
+        )
     check_eligibility(backend, stage)
+    if stage == "shared":
+        for shared, expected in ((False, [0, 0]), (True, [6, 8])):
+            rows = fork_lab.query(backend, shared)
+            if list(map(len, rows)) != expected:
+                raise ValueError(
+                    "B4 scope failed. Inspect the owner and compatibility filters."
+                )
+        return "Shared memory passed. B4 personal: 0/0 hits. Shared: 6/8 hits."
+    return "Personal memory passed."
+
+
+def check_navigation(stage, reference=False):
+    backend = memory if reference else learner.load()
     with Kernel() as kernel, TemporaryDirectory() as directory:
         world = WorkshopWorld()
         location = Path(directory) / "memory"
@@ -100,6 +165,7 @@ def check(stage, reference=False):
                 raise ValueError(
                     "The fly did not use its own completed circuit. Check remember() and recall()."
                 )
+            _check_applied_source(personal, "A")
             if stage == "personal":
                 return "Personal memory passed."
             shared = run(
@@ -116,12 +182,20 @@ def check(stage, reference=False):
                 raise ValueError(
                     "Shared memory did not retrieve Fly A's experience. Check pipeline.scope()."
                 )
-            assert all(
-                v["selected"]["payload"]["source_fly"] == "A"
-                for d in shared["decisions"]
-                for v in d["views"]
-                if v["selected"]
-            )
+            _check_applied_source(shared, "A")
             return "Shared memory passed."
         finally:
             shard.close()
+
+
+def _check_applied_source(result, expected_source):
+    sources = {
+        view["selected"]["payload"]["source_fly"]
+        for decision in result["decisions"]
+        for view in decision["views"]
+        if view["applied"]
+    }
+    if sources != {expected_source}:
+        raise ValueError(
+            f"The run must apply observed evidence from fly {expected_source}."
+        )

@@ -6,6 +6,7 @@ let seed=300, focusIndex=5;
 let flyButtons=[];
 let mode='none', bundle=null, world=null, busy=false, playing=false, elapsed=0, lastTime=0, speed=2;
 let disconnected=false;
+let sourceReplay=null, inspectedFork=null, predicting=false;
 let positions=null, brainBackground=null, projectNeuron=null, lastEvidence='';
 function playbackSource(){const source=window.WORKSHOP_DATA?'Recorded fallback':bundle?.failed?'Interrupted computation':bundle?.streaming?'Live computation':'Computed now';return source+(bundle?.disconnected?' · Steering disconnected':'');}
 
@@ -39,7 +40,7 @@ function viewRotation(bearing){
 }
 function imageInto(id,url,matched=false,bearing=null){
   const target=$(id);target.classList.toggle('matched',matched);
-  if(url){const img=document.createElement('img');img.src=url;img.style.transform=`rotate(${viewRotation(bearing)}rad)`;img.alt=id==='current-view'?'The captured query view at the displayed junction.':'The entrance from a completed observation.';target.replaceChildren(img);}
+  if(url){const img=document.createElement('img');img.src=url;img.style.transform=`rotate(${viewRotation(bearing)}rad)`;img.alt=id==='stored-view'?'The entrance from a completed observation.':id.endsWith('-capture')?id.split('-')[0]+' opening at the displayed junction.':'The captured query view at the displayed junction.';target.replaceChildren(img);}
   else {const empty=document.createElement('span');empty.textContent='—';target.replaceChildren(empty);}
 }
 // Keep the returned evidence, the applied policy, and the neural choice distinct.
@@ -55,7 +56,14 @@ function junctionEvidence(decision){
   return {applied,view,hit,option,choice,rates};
 }
 function shownDecision(){
+  if(inspectedFork && inspectedFork===latestDecision() && !playing)return inspectedFork;
   return bundle?.hero.decisions.findLast(d=>d.time<=elapsed&&junctionEvidence(d).applied)||latestDecision();
+}
+function openingReport(capture,applied){
+  const hit=(capture===applied && capture?.selected)||capture?.hits?.[0];
+  if(!hit)return mode==='none'?'Memory off':capture?.search_ms==null?'No query':'No match';
+  const outcome={returned:'returned to START',dead_end:'hit a dead end',open:'found an opening'}[hit.payload.outcome];
+  return hit.payload.source_fly+' '+outcome;
 }
 function evidence(){
   if(!bundle)return;
@@ -73,11 +81,18 @@ function evidence(){
   $('retrieval-flow').classList.toggle('retrieved',!!hit);
   if(signature===lastEvidence)return;
   lastEvidence=signature;
+  $('trace-source').hidden=!sourceTraversal(decision);
   const record=hit&&currentMemories().find(o=>o.id===hit.id||o.payload.snapshot===hit.payload.snapshot);
   imageInto('current-view',view?.image_url,!!applied,view?.camera_bearing);imageInto('stored-view',record?.image_url,!!applied,hit?.payload.camera_bearing);
   const side=option===0?'left':option===1?'right':'entrance';
   $('current-caption').textContent=view?`${side==='entrance'?'':side[0].toUpperCase()+side.slice(1)+' '}view`:'View';
   $('stored-caption').textContent=hit?`Memory · ${hit.payload.source_fly}`:'Memory';
+  $('comparison-heading').textContent=option===0?'Left opening and earlier visit':option===1?'Right opening and earlier visit':'Opening and earlier visit';
+  for(const [index,name] of ['left','right'].entries()){
+    const capture=decision?.views[decision.candidates?.[index]];
+    imageInto(name+'-capture',capture?.image_url,!predicting && !!capture && capture===applied,capture?.camera_bearing);
+    $(name+'-finding').textContent=capture?openingReport(capture,applied):'—';
+  }
   const searched=view?.search_ms!=null;
   $('returned-count').textContent=searched?String(view.hits.length):'—';
   $('cosine-score').textContent=hit?Number(hit.score).toFixed(3):'—';
@@ -96,17 +111,78 @@ function evidence(){
   $('decision-choice').setAttribute('aria-label',choice===0?'The brain chose left.':choice===1?'The brain chose right.':'Waiting for a neural decision.');
 }
 
+// A shared run carries the actual earlier trajectories for every A donor.
+function sourceTraversal(decision){
+  if(!bundle||!decision)return null;
+  const evidence=junctionEvidence(decision);
+  if(!evidence.applied)return null;
+  const payload=evidence.hit.payload;
+  const source=mode==='personal'?bundle.hero:bundle.comparisons.find(run=>run.owner===payload.source_fly);
+  if(source?.owner!==payload.source_fly)return null;
+  const event=(source.events||source.observations||[]).find(e=>
+    e.kind==='observed'&&e.trial===payload.trial&&e.snapshot===payload.snapshot&&
+    e.captured_at_ms===payload.captured_at_ms&&e.observed_at_ms===payload.observed_at_ms);
+  if(!event)return null;
+  // Record timestamps include a publication-clock offset. Frames use run time.
+  const end=event.time,start=end-(event.observed_at_ms-event.captured_at_ms);
+  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)return null;
+  const frames=source.frames.filter(frame=>frame.ms>=start&&frame.ms<=end);
+  if(frames.length<2)return null;
+  return {frames,start,end,payload,recipient:bundle.hero.owner,decision,evidence};
+}
+function renderSourceReplay(){
+  const r=sourceReplay;if(!r)return;
+  const {g,w,h}=canvas('source-map');
+  const [x0,y0,x1,y1]=world.bounds,scale=Math.min((w-28)/(x1-x0),(h-28)/(y1-y0));
+  const ox=(w-(x1-x0)*scale)/2-x0*scale,oy=(h-(y1-y0)*scale)/2-y0*scale;
+  g.save();g.translate(ox,oy);g.scale(scale,scale);
+  g.fillStyle='#ded8c1';
+  for(const [a,b,c,d] of world.rectangles)g.fillRect(a,c,b-a,d-c);
+  const [gateLeft,gateRight,gateY]=world.start_line;
+  g.beginPath();g.moveTo(gateLeft,gateY);g.lineTo(gateRight,gateY);
+  g.strokeStyle='#54485e';g.lineWidth=2/scale;g.stroke();
+  label(g,'START',(gateLeft+gateRight)/2,gateY+18/scale,12/scale,'#413449','center');
+  const first=r.frames[0];let current=first;
+  g.beginPath();g.moveTo(first.x,first.y);
+  for(const frame of r.frames){if(frame.ms>r.time)break;g.lineTo(frame.x,frame.y);current=frame;}
+  g.strokeStyle='#794098';g.lineWidth=5/scale;g.lineJoin='round';g.stroke();
+  g.beginPath();g.arc(first.x,first.y,7/scale,0,Math.PI*2);g.strokeStyle='#087767';g.lineWidth=3/scale;g.stroke();
+  g.translate(current.x,current.y);
+  if(typeof drawSpecimen==='function')drawSpecimen(g,20/scale,current.heading,0,'#ae3764');
+  g.restore();
+  $('source-time').value=String(r.time);
+  $('source-clock').textContent=(r.time/1000).toFixed(2)+' s';
+  const complete=r.time>=r.end;
+  const outcome={returned:'crossed START',dead_end:'reached a dead end',open:'reached another opening or the exit'}[r.payload.outcome]||r.payload.outcome;
+  const status=complete?r.payload.source_fly+' '+outcome+'. Observation complete.':'Entrance captured. Traversal in progress.';
+  if($('source-outcome').textContent!==status)$('source-outcome').textContent=status;
+  $('source-play').textContent=complete?'Replay again':r.playing?'Pause replay':'Resume replay';
+}
+function openSourceReplay(){
+  const traversal=sourceTraversal(shownDecision());if(!traversal)return;
+  predicting=false;lastEvidence='';playing=false;lastTime=0;
+  // Return to the exact use of this record, even if the retained card is older.
+  elapsed=traversal.decision.time;update();
+  sourceReplay={...traversal,time:traversal.start,playing:!reducedMotion,last:0};
+  $('source-title').textContent=traversal.payload.source_fly+'’s earlier visit';
+  $('source-context').textContent='Recorded path · '+traversal.recipient+' used this observation at '+(elapsed/1000).toFixed(2)+' s.';
+  $('source-time').min=String(traversal.start);$('source-time').max=String(traversal.end);
+  $('source-replay').showModal();renderSourceReplay();
+}
 function selectFly(index){
   if(!bundle)return;
+  inspectedFork=null;predicting=false;
   focusIndex=Math.min(index,bundle.flies.length-1);
   bundle.hero=bundle.flies[focusIndex];bundle.ghost=bundle.comparisons[focusIndex]||null;
   $('hero-name').textContent=`Fly ${bundle.hero.owner||'A'}`;
   $('playback-source').textContent=playbackSource();
   $('ghost-key').hidden=!bundle.ghost;
-  $('ghost-key').replaceChildren(Object.assign(document.createElement('i'),{className:'ghost-dot'}),document.createTextNode(bundle.disconnected?' Connected run':mode==='shared'?' Personal run':' No-memory run'));
+  $('ghost-label').replaceChildren(Object.assign(document.createElement('i'),{className:'ghost-dot'}),document.createTextNode(bundle.disconnected?' Compare connected run':mode==='shared'?' Compare personal run':' Compare no-memory run'));
   lastEvidence='';update();
 }
+$('compare-run').addEventListener('change',()=>update());
 function groupControls(){
+  $('compare-run').checked=false;
   flyButtons=bundle.flies.map((run,index)=>{
     const button=document.createElement('button');button.textContent=run.owner||`A${index+1}`;
     button.setAttribute('aria-label',`Inspect fly ${button.textContent}`);
@@ -148,17 +224,33 @@ function drawWorld(){
     for(let i=0;i<run.frames.length;i+=5){const f=run.frames[i];if(f.ms>elapsed)break;const [x,y]=point(f.x,f.y);if(!started){g.moveTo(x,y);started=true;}else g.lineTo(x,y);}
     g.lineWidth=ghost?2:3;g.strokeStyle=color;g.globalAlpha=ghost?.35:.85;g.setLineDash(ghost?[4,6]:[]);g.stroke();g.setLineDash([]);g.globalAlpha=1;
   }
-  trail(bundle?.ghost,'#7e7b94',true);
+  if($('compare-run').checked)trail(bundle?.ghost,'#7e7b94',true);
   for(const run of bundle?.flies||[])if(run!==bundle.hero)trail(run,heroColor,true);
   trail(bundle?.hero,heroColor,false);
   // The outline and rotated thumbnails share the maze's orientation.
-  const shown=shownDecision(),shownView=junctionEvidence(shown).view;
-  if(shownView?.image_url&&Number.isFinite(shownView.camera_bearing)){
-    const f=frameAt(bundle.hero,shown.capture_time??shown.time),a=shownView.camera_bearing;
+  const shown=shownDecision();
+  for(const [option,index] of (shown?.candidates||[]).entries()){
+    const capture=shown.views[index];
+    if(!capture?.image_url||!Number.isFinite(capture.camera_bearing))continue;
+    const f=frameAt(bundle.hero,shown.capture_time??shown.time),a=capture.camera_bearing;
     const corners=[[-70,-15],[70,-15],[70,145],[-70,145]].map(([cross,forward])=>point(f.x+forward*Math.cos(a)-cross*Math.sin(a),f.y+forward*Math.sin(a)+cross*Math.cos(a)));
     g.beginPath();corners.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();
-    const changed=!!junctionEvidence(shown).applied;
-    g.fillStyle=changed?'#ff527d18':'#83ccff18';g.fill();g.strokeStyle=changed?COLORS.pink:COLORS.blue;g.lineWidth=3;g.setLineDash([8,5]);g.stroke();g.setLineDash([]);
+    const used=junctionEvidence(shown).applied===capture;
+    const color=used&&!predicting?COLORS.pink:COLORS.blue;
+    g.fillStyle=used&&!predicting?'#ff527d18':'#83ccff18';g.fill();g.strokeStyle=color;g.lineWidth=3;g.setLineDash([8,5]);g.stroke();g.setLineDash([]);
+    const [x,y]=point(f.x+100*Math.cos(a),f.y+100*Math.sin(a));
+    if(!playing && elapsed===shown.time && mode!=='none'){
+      const text=(option===0?'Left · ':'Right · ')+openingReport(capture,junctionEvidence(shown).applied);
+      const font=w<520?12:16;
+      g.font='600 '+font+'px Mona,system-ui';
+      const width=Math.min(w-12,(g.measureText(text)?.width||text.length*font*.55)+16);
+      const height=font+12;
+      const cx=Math.max(width/2+5,Math.min(w-width/2-5,x));
+      const cy=Math.max(height/2+5,Math.min(h-height/2-5,y+(option===0?-1:1)*(height/2+64)));
+      g.beginPath();g.moveTo(x,y);g.lineTo(cx,cy);g.strokeStyle=color;g.lineWidth=2;g.stroke();
+      g.fillStyle='#151523';g.beginPath();g.roundRect(cx-width/2,cy-height/2,width,height,5);g.fill();
+      label(g,text,cx,cy+font*.33,font,COLORS.white,'center');
+    }else label(g,option===0?'L':'R',x,y,18,color,'center');
   }
   function actor(frame,focused=false,ghost=false){
     if(!frame)return;const [x,y]=point(frame.x,frame.y);g.save();g.translate(x,y);
@@ -171,11 +263,11 @@ function drawWorld(){
     if(typeof drawSpecimen==='function')drawSpecimen(g,focused?32:25,frame.heading,reducedMotion?0:elapsed*.009,ghost?'#aaa8c4':heroColor);
     g.restore();
   }
-  actor(frameAt(bundle?.ghost,elapsed),false,true);
+  if($('compare-run').checked)actor(frameAt(bundle?.ghost,elapsed),false,true);
   for(const run of bundle?.flies||[])if(run!==bundle.hero)actor(frameAt(run,elapsed));
   actor(frameAt(bundle?.hero,elapsed)||{x:world.start[0],y:world.start[1],heading:world.start[2]},true);
   const decision=latestDecision();
-  if(decision&&elapsed-decision.time<2500){
+  if(!predicting&&decision&&elapsed-decision.time<2500){
     const f=frameAt(bundle.hero,decision.capture_time??decision.time), [x,y]=point(f.x,f.y);
     for(const v of decision.views){
       const a=f.heading+v.bearing,used=junctionEvidence(decision).applied===v;
@@ -227,11 +319,15 @@ function drawBrain(){
   $('input').textContent=`${current?.deliberating?'Choice input':'Steering input'}: ${Math.round(current?.left_input||0)} / ${Math.round(current?.right_input||0)} Hz`;
 }
 function update(){
+  document.body.dataset.predicting=String(predicting);
+  $('reveal-turn').hidden=!predicting;
   drawWorld();drawBrain();evidence();
   $('timer').replaceChildren(document.createTextNode((Math.min(elapsed,bundle?.hero.summary.time_ms??elapsed)/1000).toFixed(1)),Object.assign(document.createElement('span'),{textContent:'s'}));
   if(!bundle)return;
   const done=bundle.hero.complete!==false&&elapsed>=bundle.hero.summary.time_ms;
   const exited=bundle.flies.filter(r=>r.summary.exit&&elapsed>=r.summary.time_ms).length;
+  if($('fork-link'))$('fork-link').hidden=!!window.WORKSHOP_DATA||mode==='none';
+  $('challenge-link').hidden=!!window.WORKSHOP_DATA||mode!=='shared'||bundle.streaming||bundle.failed;
   $('group-result').textContent=`${exited}/${bundle.flies.length}`;
   flyButtons.forEach((button,index)=>{
     const run=bundle.flies[index],finished=run.complete!==false&&elapsed>=run.summary.time_ms;
@@ -240,12 +336,21 @@ function update(){
     button.classList.toggle('timeout',finished&&!run.summary.exit);
     button.setAttribute('aria-label',`Inspect ${run.owner}. ${finished?(run.summary.exit?'Reached exit':'Time expired'):'Exploring'}.`);
   });
+  const decisions=bundle.hero.decisions;
+  $('previous-fork').disabled=!decisions.some(d=>d.time<elapsed);
+  $('next-fork').disabled=!decisions.some(d=>d.time>elapsed);
   $('replay-memory').hidden=!bundle.hero.decisions.some(d=>d.time<=elapsed&&junctionEvidence(d).applied);
   $('result').textContent=done?(bundle.hero.summary.exit?`Exit found in ${(bundle.hero.summary.time_ms/1000).toFixed(1)} s`:(bundle.hero.summary.no_decision?'No neural decision.':`No exit within 65 s.`)):'';
   $('pause').textContent=playing?'Pause':'Resume';
   $('playback-source').textContent=playbackSource();
 }
 function tick(time){
+  if(sourceReplay?.playing){
+    const r=sourceReplay;
+    r.time=Math.min(r.end,r.time+(r.last?Math.min(100,time-r.last)*4:0));
+    r.last=time;if(r.time===r.end)r.playing=false;
+    renderSourceReplay();
+  }
   if(playing&&bundle){
     const delta=lastTime?Math.min(80,time-lastTime):0;lastTime=time;
     const end=playbackEnd(),available=bundle.streaming||bundle.failed?Math.min(end,bundle.buffer_ms):end;
@@ -354,18 +459,45 @@ const ready=(async()=>{
 ready.catch(error=>$('message').textContent=error.message);
 $('run').addEventListener('click',()=>start({newGroup:mode==='none'}));
 for(const button of document.querySelectorAll('.stage'))button.addEventListener('click',()=>selectStage(button.dataset.mode));
-$('pause').addEventListener('click',()=>{if(!bundle)return;playing=!playing;lastTime=0;update();});
+$('pause').addEventListener('click',()=>{if(!bundle)return;predicting=false;lastEvidence='';playing=!playing;lastTime=0;update();});
 $('speed').addEventListener('click',()=>{speed=speed===2?1:speed===1?4:2;$('speed').textContent=`${speed}× speed`;$('speed').setAttribute('aria-label',`Simulation display speed ${speed} times. Change speed.`);});
 async function toggleSteering(){if(busy||window.WORKSHOP_DATA)return;disconnected=!disconnected;$('disconnect').setAttribute('aria-pressed',String(disconnected));$('inspector').close();if(bundle)await start();}
 $('disconnect').addEventListener('click',toggleSteering);
 $('fullscreen').addEventListener('click',()=>{const request=document.documentElement.requestFullscreen?.();request?.catch?.(()=>$('message').textContent='Use the browser’s full-screen control.');});
+$('trace-source').addEventListener('click',openSourceReplay);
+for(const id of ['close-source','back-to-choice'])$(id).addEventListener('click',()=>$('source-replay').close());
+$('source-replay').addEventListener('close',()=>{sourceReplay=null;});
+$('source-play').addEventListener('click',()=>{
+  const r=sourceReplay;if(!r)return;
+  if(r.time>=r.end)r.time=r.start;
+  r.playing=!r.playing;r.last=0;renderSourceReplay();
+});
+$('source-time').addEventListener('input',()=>{
+  if(!sourceReplay)return;
+  sourceReplay.time=Number($('source-time').value);sourceReplay.playing=false;renderSourceReplay();
+});
 $('inspect').addEventListener('click',()=>{const decision=shownDecision();
-  const rows=(decision?.views||[]).flatMap((view,option)=>(view.hits||[]).map((hit,rank)=>`<tr><td>${option+1}</td><td>${rank+1}</td><td>${String(hit.payload.source_fly).replace(/[^A-Za-z0-9]/g,'')}</td><td>${hit.payload.outcome}</td><td>${Number(hit.score).toFixed(4)}</td><td>${view.search_ms?.toFixed(3)} ms</td><td>${view.applied&&view.selected?.id===hit.id?'Used':'Returned'}</td></tr>`));
+  const rows=(decision?.views||[]).flatMap((view,option)=>(view.hits||[]).map((hit,rank)=>`<tr><td>${['Left opening','Right opening'][decision.candidates?.indexOf(option)] || 'Other opening'}</td><td>${rank+1}</td><td>${String(hit.payload.source_fly).replace(/[^A-Za-z0-9]/g,'')}</td><td>${hit.payload.outcome}</td><td>${Number(hit.score).toFixed(4)}</td><td>${view.search_ms?.toFixed(3)} ms</td><td>${view.applied&&view.selected?.id===hit.id?'Used':'Retrieved only'}</td></tr>`));
   $('retrieval-table').innerHTML=rows.length?`<table><thead><tr><th>View</th><th>Rank</th><th>Source</th><th>Outcome</th><th>Cosine</th><th>Search</th><th>Policy</th></tr></thead><tbody>${rows.join('')}</tbody></table>`:'No records returned at this decision.';
   $('details').textContent=JSON.stringify(bundle?{source:playbackSource(),mode,seed:bundle.hero.seed,summary:bundle.hero.summary,group:bundle.cohort,comparison:bundle.ghost?.summary,current_decision:latestDecision(),displayed_decision:shownDecision(),neural_frame:frameAt(bundle.hero,elapsed),memory_protocol:bundle.initial_memories[0]?.payload.protocol} :{status:'Run the demo to inspect its evidence.'},null,2);$('inspector').showModal();});
-function replayMemory(){const decision=bundle?.hero.decisions.find(d=>d.time<=elapsed&&junctionEvidence(d).applied);if(!decision)return;elapsed=decision.time;playing=false;lastTime=0;$('pause').disabled=false;update();$('message').textContent='Paused at the first use of retrieved experience.';}
+function inspectFork(next){
+  if(!bundle)return;
+  const decisions=bundle.hero.decisions;
+  const d=next?decisions.find(f=>f.time>elapsed):decisions.findLast(f=>f.time<elapsed);
+  if(!d)return;
+  predicting=true;inspectedFork=d;elapsed=d.time;playing=false;lastTime=0;lastEvidence='';
+  $('pause').disabled=false;update();
+  $('message').textContent=bundle.hero.owner+' · Fork '+(decisions.indexOf(d)+1)+' · '+(elapsed/1000).toFixed(2)+' s';
+}
+$('previous-fork').addEventListener('click',()=>inspectFork(false));
+$('next-fork').addEventListener('click',()=>inspectFork(true));
+function replayMemory(){inspectedFork=null;const decision=bundle?.hero.decisions.find(d=>d.time<=elapsed&&junctionEvidence(d).applied);if(!decision)return;predicting=true;lastEvidence='';elapsed=decision.time;playing=false;lastTime=0;$('pause').disabled=false;update();$('message').textContent='Paused at the first use of retrieved experience.';}
+$('reveal-turn').addEventListener('click',()=>{
+  predicting=false;lastEvidence='';update();
+  $('message').textContent='Neural choice at this fork. Resume to follow the turn.';
+});
 $('replay-memory').addEventListener('click',replayMemory);
 $('close-inspector').addEventListener('click',()=>$('inspector').close());
 window.addEventListener('resize',()=>{prepareBrain();update();});
-document.addEventListener('keydown',event=>{if(['INPUT','TEXTAREA'].includes(event.target.tagName)||$('inspector').open)return;if(event.code==='Space'){event.preventDefault();$('pause').click();}else if(event.key==='r')start({newGroup:mode==='none'});else if(['1','2','3'].includes(event.key))selectStage(['none','personal','shared'][Number(event.key)-1]);});
+document.addEventListener('keydown',event=>{if(['INPUT','TEXTAREA'].includes(event.target.tagName)||$('inspector').open||$('source-replay').open)return;if(event.code==='Space'){event.preventDefault();$('pause').click();}else if(event.key==='r')start({newGroup:mode==='none'});else if(['1','2','3'].includes(event.key))selectStage(['none','personal','shared'][Number(event.key)-1]);});
 requestAnimationFrame(tick);

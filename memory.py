@@ -14,8 +14,8 @@ def remember(shard, point):
 
 def recall(shard, vector, scope):
     """Search the view vector. Apply the supplied eligibility filter."""
-    # TODO: Query.Nearest(vector, using="view"), limit=10,
-    # score_threshold=MIN_SCORE, filter=scope, with_payload=True.
+    # TODO: Search Query.Nearest(vector, using="view") with the supplied scope.
+    # Request with_payload=True so decide() can read the observed outcome.
     raise NotImplementedError("Implement recall() in memory.py.")
 
 
@@ -34,3 +34,8 @@ def decide(hits):
     if opened is not None and dead.score - opened.score < CONFLICT_MARGIN:
         return None
     return dead
+
+
+def race_policy(hits):
+    """Build 3. Return one retrieved warning to suppress this opening, or None."""
+    raise NotImplementedError("Implement race_policy(hits) in memory.py.")

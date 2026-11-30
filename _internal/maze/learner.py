@@ -9,7 +9,10 @@ ROOT = Path(__file__).resolve().parents[2]
 def read_module(name):
     path = ROOT / f"{name}.py"
     module = ModuleType(f"workshop_{name}")
-    exec(compile(path.read_text(), str(path), "exec"), module.__dict__)  # noqa: S102
+    exec(  # noqa: S102
+        compile(path.read_text(encoding="utf-8-sig"), str(path), "exec"),
+        module.__dict__,
+    )
     return module
 
 
@@ -23,5 +26,8 @@ def load():
         return memory.recall(shard, vector, scope)
 
     return SimpleNamespace(
-        remember=memory.remember, recall=recall, decide=memory.decide
+        remember=memory.remember,
+        recall=recall,
+        decide=memory.decide,
+        race_policy=getattr(memory, "race_policy", None),
     )

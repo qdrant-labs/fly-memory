@@ -81,15 +81,23 @@ def simulate(*args, **kwargs):
 
 
 def movement(result):
-    """Reuse a real earlier run as the comparison, with only its movement data."""
+    """Keep earlier movement and the clock anchors for completed observations."""
+    observations = [event for event in result["events"] if event["kind"] == "observed"]
+    endpoints = set()
+    for event in observations:
+        duration = event["observed_at_ms"] - event["captured_at_ms"]
+        endpoints.update((event["time"] - duration, event["time"]))
     return {
         "owner": result["owner"],
         "seed": result["seed"],
         "summary": result["summary"],
+        "observations": observations,
         "frames": [
             {key: frame[key] for key in ("ms", "x", "y", "heading")}
             for frame in result["frames"]
-            if frame["ms"] % 100 == 0 or frame is result["frames"][-1]
+            if frame["ms"] % 100 == 0
+            or frame["ms"] in endpoints
+            or frame is result["frames"][-1]
         ],
     }
 

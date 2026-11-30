@@ -4,7 +4,7 @@ Read `~/.claude/CLAUDE.md` and [AGENTS.md](AGENTS.md). They own the shared guida
 
 ## Purpose and flow
 
-This is a 45-minute conference workshop for AI builders, including retrieval beginners. Teach retrieval through a fun worked example. Prioritize intuitive visuals, visible evidence, and transfer to other workloads. Keep Qdrant branding accurate and avoid sales language.
+This is a 60-minute conference workshop for AI builders, including retrieval beginners. Teach retrieval through a fun worked example. Prioritize intuitive visuals, visible evidence, and transfer to other workloads. Keep Qdrant branding accurate and avoid sales language.
 
 The flow is: context, no-memory demo, retrieval lesson, personal-memory build, personal demo, shared-memory lesson, shared-memory build, shared demo, and conclusion. The presenter codes; attendees clone the same repository before the session. The ZIP remains a fallback. The 16 Google Slides use minimal text, diagrams, and detailed notes. Use the same fly views throughout the concepts. Keep the visuals simple while teaching the technical mechanisms. The demos teach behavior; the slides teach how retrieval works and which design choices matter. Use short formulas, signatures, field names, and predicates when they explain the mechanism. Keep full executable functions in speaker notes and the editor. Repeat a visual when it explains a new step or a useful comparison. The conclusion maps the design choices to other systems.
 
@@ -12,7 +12,7 @@ The flow is: context, no-memory demo, retrieval lesson, personal-memory build, p
 
 | File | Role |
 | --- | --- |
-| `memory.py` | Build one: implement `remember` and `recall`. Preserve the supplied decision consumer. |
+| `memory.py` | Build one: implement `remember` and `recall`. Keep the reference demo consumer. Build three implements race_policy for the scored runs. |
 | `pipeline.py` | Build two: change `scope` so newcomers can retrieve another fly's observations. |
 | `fly_brain.py` | Explain the real sensory adapter and neural readout. Attendees need not edit it. |
 

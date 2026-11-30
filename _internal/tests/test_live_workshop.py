@@ -92,7 +92,10 @@ def test_the_presenter_code_runs_end_to_end(tmp_path, monkeypatch):
     for name, source in completed_sources().items():
         (tmp_path / f"{name}.py").write_text(source)
     monkeypatch.setattr(learner, "ROOT", tmp_path)
-    assert check("shared", reference=False) == "Shared memory passed."
+    assert "6/8 hits" in check("shared", reference=False)
+    assert "Policy passed" in check("policy", reference=False)
+    from _internal.maze.checks import check_navigation
+    assert check_navigation("shared") == "Shared memory passed."
 
 
 def test_group_ownership_and_frozen_shared_pool():

@@ -1,0 +1,31 @@
+name: Workshop laptop checks
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  workshop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare from Python alone
+        shell: python
+        run: |
+          import os, subprocess, sys
+          subprocess.run([sys.executable, "start.py", "--prepare"], env={**os.environ, "PATH": ""}, check=True)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18.0'
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked --python 3.12
+      - run: uv run run.py --preflight
+      - run: uv run run.py --check personal --solution
+      - run: uv run run.py --check shared --solution
+      - run: uv run pytest
+      - run: uv run ruff check
+      - run: node --test _internal/tests/test_maze_rerun.cjs
+      - run: uv run run.py --verify

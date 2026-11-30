@@ -43,7 +43,7 @@ function harness(offline=false){
   const window={devicePixelRatio:1,matchMedia:()=>({matches:false}),addEventListener:noop};
   if(offline)window.WORKSHOP_DATA={world,positions_b64:Buffer.from(new Float32Array([0,0,10,10]).buffer).toString('base64'),runs:Object.fromEntries(['none','personal','shared'].map(mode=>[`${mode}:normal`,{mode,flies:Array.from({length:8},(_,i)=>({...result(mode),owner:`${mode==='shared'?'B':'A'}${i+1}`})),comparisons:[],world,brain:{readout:{left:[],right:[]}},initial_memories:[],cohort:{}}]))};
   const context=vm.createContext({window,document,fetch,atob,Math:Object.assign(Object.create(Math),{random:()=>.345678}),drawSpecimen:(g,size,heading)=>specimens.push({size,heading}),requestAnimationFrame:noop,console,TextDecoder,structuredClone});
-  vm.runInContext(fs.readFileSync('_internal/maze/static/app.js','utf8')+'\nglobalThis.api={start,ready,tick,junctionEvidence,viewRotation,imageInto,drawWorld,replayMemory,toggleSteering,addDecision:decision=>bundle.hero.decisions.push(decision),addFrame:frame=>bundle.hero.frames.push(frame),setEvidence:(decision,time,observations=[])=>{bundle.hero.decisions=[decision];bundle.initial_memories=observations;elapsed=time;lastEvidence="";update();},setMode:v=>mode=v,state:()=>({seed,busy,playing,elapsed,disconnected,bundleDisconnected:bundle?.disconnected,count:bundle?.flies.length,streaming:bundle?.streaming}),addMatch:()=>bundle.hero.decisions.push({time:100,choice:0,views:[{hits:[],selected:{score:1,payload:{source_fly:"A6",outcome:"returned"}},applied:true,bearing:0}]})};',context);
+  vm.runInContext(fs.readFileSync('_internal/maze/static/app.js','utf8')+'\nglobalThis.api={start,ready,tick,inspectFork,shownDecision,sourceTraversal,junctionEvidence,viewRotation,imageInto,drawWorld,replayMemory,toggleSteering,addDecision:decision=>bundle.hero.decisions.push(decision),addFrame:frame=>bundle.hero.frames.push(frame),setEvidence:(decision,time,observations=[])=>{bundle.hero.decisions=[decision];bundle.initial_memories=observations;elapsed=time;lastEvidence="";update();},setMode:v=>mode=v,state:()=>({seed,busy,playing,elapsed,disconnected,bundleDisconnected:bundle?.disconnected,count:bundle?.flies.length,streaming:bundle?.streaming}),addMatch:()=>bundle.hero.decisions.push({time:100,choice:0,views:[{hits:[],selected:{score:1,payload:{source_fly:"A6",outcome:"returned"}},applied:true,bearing:0}]})};',context);
   return {api:context.api,get,specimens,sentSeeds,requests:()=>requests,setFail:v=>fail=v,truncate:v=>truncated=v,hold:()=>hold=true,continue:()=>{const done=hold;hold=null;done();},defer:()=>deferred=true,release:()=>{const done=deferred;deferred=null;done();}};
 }
 for(const mode of ['none','personal','shared'])test(`${mode}: rerun, busy guard, and recovery`,async()=>{
@@ -239,4 +239,25 @@ test('only an explicit successful New group changes the comparison seed',async()
   h.api.setMode('none');await h.api.start({newGroup:true});
   assert.equal(h.api.state().seed,345678);
   assert.equal(h.sentSeeds.at(-1),345678);
+});
+
+
+test('opening images follow neural candidate order, including a right-side memory',async()=>{
+  const h=harness();await h.api.ready;h.api.setMode('shared');await h.api.start();
+  const d=junction({rates:[30,0],choice:1});d.candidates=[1,0];
+  h.api.setEvidence(d,100);
+  assert.equal(h.get('left-capture').children[0].src,'other-query');
+  assert.equal(h.get('right-capture').children[0].src,'query');
+  assert.match(h.get('right-finding').textContent,/A3 returned to START/);
+  assert.equal(h.get('left-finding').textContent,'No match');
+});
+
+test('stepping past an applied memory shows the next fork with no hit',async()=>{
+  const h=harness();await h.api.ready;await h.api.start();
+  const first=junction();h.api.setEvidence(first,100);
+  const next=junction({applied:false,hits:false,rates:[30,30]});next.time=200;h.api.addDecision(next);
+  h.api.inspectFork(true);
+  assert.equal(h.api.shownDecision().time,200);
+  assert.equal(h.get('returned-count').textContent,'0');
+  h.api.inspectFork(false);assert.equal(h.api.shownDecision().time,100);
 });

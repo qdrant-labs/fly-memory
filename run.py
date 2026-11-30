@@ -10,7 +10,7 @@ def main():
         "--solution", action="store_true", help="Rehearse with completed code."
     )
     parser.add_argument(
-        "--check", choices=("personal", "shared"), help="Check the saved code."
+        "--check", choices=("personal", "shared", "policy"), help="Check the saved code."
     )
     parser.add_argument(
         "--export", action="store_true", help="Build the offline replay and download."
@@ -25,7 +25,27 @@ def main():
         action="store_true",
         help="Check dense versus lazy neural integration.",
     )
+    parser.add_argument(
+        "--preflight",
+        action="store_true",
+        help="Check this laptop before starting the workshop.",
+    )
+    parser.add_argument(
+        "--open", action="store_true", help="Open the workshop in a browser."
+    )
+    parser.add_argument(
+        "--preflight-runtime", action="store_true", help=argparse.SUPPRESS
+    )
     args = parser.parse_args()
+    if args.preflight or args.preflight_runtime:
+        try:
+            from _internal.maze.preflight import check_laptop
+
+            print(check_laptop(check_port=not args.preflight_runtime))
+        except (ImportError, OSError, RuntimeError, ValueError) as error:
+            print(f"Setup check failed: {error}", file=sys.stderr)
+            raise SystemExit(1) from error
+        return
     if args.check:
         from _internal.maze.checks import check
 
@@ -59,6 +79,23 @@ def main():
     from _internal.maze import server
 
     server.reference_mode = args.solution
+    if args.open:
+        import socket
+        import webbrowser
+
+        with socket.socket() as listener:
+            try:
+                listener.bind(("127.0.0.1", 8766))
+            except OSError:
+                listener.bind(("127.0.0.1", 0))
+            listener.listen()
+            url = f"http://127.0.0.1:{listener.getsockname()[1]}"
+            print(f"Open {url}. Keep this terminal open.", flush=True)
+            webbrowser.open(url)
+            uvicorn.Server(uvicorn.Config(server.app, log_level="warning")).run(
+                sockets=[listener]
+            )
+        return
     print("Open http://127.0.0.1:8766")
     print(
         "Completed code"

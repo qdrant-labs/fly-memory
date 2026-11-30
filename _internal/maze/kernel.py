@@ -4,7 +4,8 @@ import json
 import shutil
 import subprocess
 from pathlib import Path
-from selectors import EVENT_READ, DefaultSelector
+from queue import Empty, Queue
+from threading import Thread
 
 
 class Kernel:
@@ -18,25 +19,38 @@ class Kernel:
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
+            encoding="utf-8",
             bufsize=1,
         )
-        self.selector = DefaultSelector()
-        self.selector.register(self.process.stdout, EVENT_READ)
+        self.responses = Queue()
+        self.reader = Thread(target=self._read_responses, daemon=True)
+        self.reader.start()
         try:
             self.info = self.request({"command": "info"})
         except Exception:
             self.close()
             raise
 
+    def _read_responses(self):
+        # Windows selectors support sockets but cannot monitor a subprocess pipe.
+        try:
+            for line in self.process.stdout:
+                self.responses.put(line)
+        finally:
+            self.responses.put(None)
+
     def request(self, message):
         if self.process.poll() is not None:
             raise RuntimeError("The neural worker stopped. Restart the workshop.")
         self.process.stdin.write(json.dumps(message) + "\n")
         self.process.stdin.flush()
-        if not self.selector.select(timeout=30):
+        try:
+            line = self.responses.get(timeout=30)
+        except Empty as error:
             self.close()
-            raise RuntimeError("The neural worker exceeded its 30-second deadline.")
-        line = self.process.stdout.readline()
+            raise RuntimeError(
+                "The neural worker exceeded its 30-second deadline."
+            ) from error
         if not line:
             detail = self.process.stderr.read()[-600:]
             raise RuntimeError(f"The neural worker stopped: {detail}")
@@ -62,7 +76,6 @@ class Kernel:
         return self.request({"command": "drop", "fly": fly})
 
     def close(self):
-        self.selector.close()
         if self.process.poll() is None:
             self.process.terminate()
         try:
@@ -70,6 +83,7 @@ class Kernel:
         except subprocess.TimeoutExpired:
             self.process.kill()
             self.process.wait()
+        self.reader.join()
         for stream in (self.process.stdin, self.process.stdout, self.process.stderr):
             stream.close()
 

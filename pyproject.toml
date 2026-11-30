@@ -9,6 +9,11 @@ dependencies = [
     "uvicorn[standard]>=0.54.0",
 ]
 
+[project.optional-dependencies]
+local-node = [
+    "nodejs-wheel-binaries==24.19.0",
+]
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["_internal/tests"]

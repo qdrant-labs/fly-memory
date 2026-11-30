@@ -11,13 +11,18 @@ from typing import Literal
 import anyio
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    RedirectResponse,
+    StreamingResponse,
+)
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from qdrant_edge import Distance, EdgeConfig, EdgeShard, EdgeVectorParams
 from starlette.concurrency import run_in_threadpool
 
-from . import cohort, learner, memory
+from . import challenge, cohort, fork_lab, learner, memory
 from .kernel import Kernel
 from .presentation import delta, pack, record, scene
 from .simulation import run
@@ -89,6 +94,41 @@ def kernel():
 @app.get("/")
 def index():
     return FileResponse(STATIC / "index.html")
+
+
+@app.get("/replay")
+def recorded_maze():
+    return FileResponse(ROOT / "_maintainer/fly-memory-offline.html")
+
+
+@app.get("/fork", response_class=HTMLResponse)
+def frozen_fork(shared: bool = False, apply_policy: bool = False):
+    try:
+        return fork_lab.page(
+            memory if reference_mode else learner.load(), shared, apply_policy
+        )
+    except (ValueError, NotImplementedError, SyntaxError) as error:
+        raise HTTPException(
+            400, f"Check your saved retrieval build: {error}"
+        ) from error
+
+
+@app.get("/challenge")
+def challenge_page():
+    return RedirectResponse("/static/challenge.html")
+
+
+@app.post("/api/challenge")
+def score_challenge(settings: challenge.Strategy):
+    if not lock.acquire(blocking=False):
+        raise HTTPException(409, "Another run is computing. Wait for it to finish.")
+    try:
+        backend = memory if reference_mode else learner.load()
+        return challenge.play(settings, backend)
+    except (NotImplementedError, ValueError) as error:
+        raise HTTPException(400, f"Check your saved shared build: {error}") from error
+    finally:
+        lock.release()
 
 
 @app.get("/api/status")

@@ -2,14 +2,18 @@
 _internal/archive/source-brain/
 _internal/artifacts/
 __pycache__/
+*.py[cod]
 *.log
 
 # Local credentials and generated workshop files
 .env*
 .venv/
 .DS_Store
+Thumbs.db
+Desktop.ini
 .firecrawl/
 .pytest_cache/
 .ruff_cache/
 workshop-results.json
 state/
+.workshop-tools/
