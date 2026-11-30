@@ -10,7 +10,7 @@ def main():
         "--solution", action="store_true", help="Rehearse with completed code."
     )
     parser.add_argument(
-        "--check", choices=("personal", "shared", "policy"), help="Check the saved code."
+        "--check", choices=("personal", "shared"), help="Check the saved code."
     )
     parser.add_argument(
         "--evaluate",

@@ -1,0 +1,14 @@
+@font-face {
+  font-family: Mona;
+  src: url('/assets/fonts/mona.woff2');
+  font-display: swap;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #101224; color: #f4f2fc; font: 17px/1.5 Mona, system-ui, sans-serif; }
+main { max-width: 960px; margin: auto; padding: 24px clamp(18px, 5vw, 64px) 48px; }
+a { color: #9ae6cf; }
+a:focus-visible { outline: 3px solid #a5eed6; }
+h1 { font-size: clamp(32px, 5vw, 52px); margin-bottom: 8px; }
+#slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 24px; }
+section { border-top: 1px solid #56536c; }
+section img { width: min(100%, 180px); image-rendering: pixelated; }

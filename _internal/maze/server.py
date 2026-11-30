@@ -1,5 +1,6 @@
 """Local presenter service. Every run recomputes neural activity and Qdrant queries."""
 
+import hashlib
 import json
 from collections import OrderedDict
 from contextlib import asynccontextmanager
@@ -14,7 +15,6 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import (
     FileResponse,
     HTMLResponse,
-    RedirectResponse,
     StreamingResponse,
 )
 from fastapi.staticfiles import StaticFiles
@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 from qdrant_edge import Distance, EdgeConfig, EdgeShard, EdgeVectorParams
 from starlette.concurrency import run_in_threadpool
 
-from . import challenge, cohort, fork_lab, learner, memory
+from . import cohort, fork_lab, learner, memory
 from .kernel import Kernel
 from .presentation import delta, pack, record, scene
 from .simulation import run
@@ -97,33 +97,24 @@ def index():
 
 
 @app.get("/fork", response_class=HTMLResponse)
-def frozen_fork(shared: bool = False, apply_policy: bool = False):
+def frozen_fork(shared: bool = False):
     try:
-        return fork_lab.page(
-            memory if reference_mode else learner.load(), shared, apply_policy
-        )
+        return fork_lab.page(memory if reference_mode else learner.load(), shared)
     except (ValueError, NotImplementedError, SyntaxError) as error:
         raise HTTPException(
             400, f"Check your saved retrieval build: {error}"
         ) from error
 
 
-@app.get("/challenge")
-def challenge_page():
-    return RedirectResponse("/static/challenge.html")
-
-
-@app.post("/api/challenge")
-def score_challenge(settings: challenge.Strategy):
-    if not lock.acquire(blocking=False):
-        raise HTTPException(409, "Another run is computing. Wait for it to finish.")
-    try:
-        backend = memory if reference_mode else learner.load()
-        return challenge.play(settings, backend)
-    except (NotImplementedError, ValueError) as error:
-        raise HTTPException(400, f"Check your saved shared build: {error}") from error
-    finally:
-        lock.release()
+@app.get("/api/code-version")
+def code_version():
+    if reference_mode:
+        return None
+    digest = hashlib.sha256()
+    for name in ("memory.py", "pipeline.py"):
+        digest.update((ROOT / name).read_bytes())
+        digest.update(b"\0")
+    return digest.hexdigest()
 
 
 @app.get("/api/status")
@@ -136,6 +127,7 @@ def status():
         "code": "Completed code" if reference_mode else "Your code",
         "group_size": cohort.SIZE,
         "default_seed": cohort.DEFAULT_SEED,
+        "code_version": code_version(),
     }
 
 

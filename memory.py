@@ -34,8 +34,3 @@ def decide(hits):
     if opened is not None and dead.score - opened.score < CONFLICT_MARGIN:
         return None
     return dead
-
-
-def race_policy(hits):
-    """Build 3. Return one retrieved warning to suppress this opening, or None."""
-    raise NotImplementedError("Implement race_policy(hits) in memory.py.")

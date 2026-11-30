@@ -13,15 +13,19 @@ function harness(){
   const specimens=[];
   const elements=new Map(),get=id=>{if(!elements.has(id))elements.set(id,new Element(id));return elements.get(id);};
   const stages=['none','personal','shared'].map(mode=>{const e=new Element(mode);e.dataset.mode=mode;return e;});
-  const document={body:{dataset:{}},getElementById:get,querySelectorAll:()=>stages,createElement:()=>new Element('created'),createTextNode:()=>new Element('text'),addEventListener:noop,documentElement:{}};
+  const listeners={};
+  const on=(event,handler)=>{listeners[event]=handler;};
+  const document={body:{dataset:{}},getElementById:get,querySelectorAll:()=>stages,createElement:()=>new Element('created'),createTextNode:()=>new Element('text'),addEventListener:on,documentElement:{}};
   const world={bounds:[0,0,860,660],rectangles:[],walls:[],landmarks:[],start:[260,580,-Math.PI/2],exit:[825,620]};
   function result(mode){return {mode,seed:2000,summary:{time_ms:1000,exit:true},events:[],decisions:[],observations:[],frames:[{ms:20,x:260,y:580,heading:-Math.PI/2,left_input:0,right_input:0,neural:{ids:[],left:0,right:0}}]};}
   const sentSeeds=[];
+  let version='initial';
   let requests=0,fail=false,deferred=null,truncated=false,hold=null;
   const encoder=new TextEncoder();
   const fetch=async(url,options)=>{
     if(url.includes('positions'))return {ok:true,arrayBuffer:async()=>new Float32Array([0,0,10,10]).buffer};
-    if(url.includes('status'))return {ok:true,json:async()=>({world})};
+    if(url.includes('status'))return {ok:true,json:async()=>({world,code_version:version})};
+    if(url==='/api/code-version')return {ok:true,json:async()=>version};
     requests++;sentSeeds.push(JSON.parse(options.body).seed);if(fail)throw Error('Deliberate request failure');
     if(deferred)await new Promise(resolve=>deferred=resolve);
     const {mode,seed:requestedSeed}=JSON.parse(options.body);
@@ -40,10 +44,10 @@ function harness(){
       },async cancel(){},releaseLock(){}
     })}};
   };
-  const window={devicePixelRatio:1,matchMedia:()=>({matches:false}),addEventListener:noop};
+  const window={devicePixelRatio:1,matchMedia:()=>({matches:false}),addEventListener:on};
   const context=vm.createContext({window,document,fetch,atob,Math:Object.assign(Object.create(Math),{random:()=>.345678}),drawSpecimen:(g,size,heading)=>specimens.push({size,heading}),requestAnimationFrame:noop,console,TextDecoder,structuredClone});
   vm.runInContext(fs.readFileSync('_internal/maze/static/app.js','utf8')+'\nglobalThis.api={start,ready,tick,inspectFork,shownDecision,sourceTraversal,junctionEvidence,viewRotation,imageInto,drawWorld,replayMemory,toggleSteering,addDecision:decision=>bundle.hero.decisions.push(decision),addFrame:frame=>bundle.hero.frames.push(frame),setEvidence:(decision,time,observations=[])=>{bundle.hero.decisions=[decision];bundle.initial_memories=observations;elapsed=time;lastEvidence="";update();},setMode:v=>mode=v,state:()=>({seed,busy,playing,elapsed,disconnected,bundleDisconnected:bundle?.disconnected,count:bundle?.flies.length,streaming:bundle?.streaming}),addMatch:()=>bundle.hero.decisions.push({time:100,choice:0,views:[{hits:[],selected:{score:1,payload:{source_fly:"A6",outcome:"returned"}},applied:true,bearing:0}]})};',context);
-  return {api:context.api,get,specimens,sentSeeds,requests:()=>requests,setFail:v=>fail=v,truncate:v=>truncated=v,hold:()=>hold=true,continue:()=>{const done=hold;hold=null;done();},defer:()=>deferred=true,release:()=>{const done=deferred;deferred=null;done();}};
+  return {api:context.api,get,specimens,listeners,setVersion:value=>{version=value;},sentSeeds,requests:()=>requests,setFail:v=>fail=v,truncate:v=>truncated=v,hold:()=>hold=true,continue:()=>{const done=hold;hold=null;done();},defer:()=>deferred=true,release:()=>{const done=deferred;deferred=null;done();}};
 }
 for(const mode of ['none','personal','shared'])test(`${mode}: rerun, busy guard, and recovery`,async()=>{
   const h=harness();await h.api.ready;h.api.setMode(mode);
@@ -243,4 +247,21 @@ test('stepping past an applied memory shows the next fork with no hit',async()=>
   assert.equal(h.api.shownDecision().time,200);
   assert.equal(h.get('returned-count').textContent,'0');
   h.api.inspectFork(false);assert.equal(h.api.shownDecision().time,100);
+});
+
+test('returning after a save preserves the replay until the next memory stage',async()=>{
+  const h=harness();
+  await h.api.ready;
+  h.api.setMode('personal');
+  await h.api.start();
+  const before=h.api.state();
+  await h.listeners.focus();
+  assert.equal(h.get('code-update').hidden,true);
+  h.setVersion('edited');
+  await h.listeners.visibilitychange();
+  assert.equal(h.get('code-update').hidden,false);
+  assert.deepEqual(h.api.state(),before);
+  assert.equal(h.requests(),1);
+  await h.api.start();
+  assert.equal(h.get('code-update').hidden,true);
 });

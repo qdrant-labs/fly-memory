@@ -17,3 +17,7 @@ Desktop.ini
 workshop-results.json
 state/
 .workshop-tools/
+
+# Local slide exports. Present from the native Google deck.
+/_maintainer/workshop-review.pptx
+/_maintainer/slides.pdf

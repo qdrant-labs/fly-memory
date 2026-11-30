@@ -51,7 +51,6 @@ def completed_sources():
         {
             "remember": REMEMBER,
             "recall": RECALL,
-            "race_policy": "def race_policy(hits):\n    return decide(hits)\n",
         },
     )
     pipeline = replace_functions(

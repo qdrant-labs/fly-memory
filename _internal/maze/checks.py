@@ -120,13 +120,6 @@ def _check_retrieval(backend, shard, query):
 
 def check(stage, reference=False):
     backend = memory if reference else learner.load()
-    if stage == "policy":
-        probe = fork_lab.check_policy(
-            memory.decide if reference else backend.race_policy
-        )
-        return (
-            "Policy passed on empty, open, adverse, and conflicting evidence.\n" + probe
-        )
     check_eligibility(backend, stage)
     if stage == "shared":
         for shared, expected in ((False, [0, 0]), (True, [6, 8])):

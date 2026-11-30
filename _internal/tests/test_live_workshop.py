@@ -81,9 +81,14 @@ def test_saved_files_reload_without_restart(tmp_path, monkeypatch):
         "def remember(*a): pass\ndef decide(*a): pass\ndef recall(*a): return VALUE\n"
     )
     (tmp_path / "memory.py").write_text(source.replace("VALUE", "1"))
+    monkeypatch.setattr(server, "ROOT", tmp_path)
+    initial_version = server.code_version()
     assert learner.load().recall(None, [1], "world") == 1
     (tmp_path / "memory.py").write_text(source.replace("VALUE", "2"))
     assert learner.load().recall(None, [1], "world") == 2
+    assert server.code_version() != initial_version
+    monkeypatch.setattr(server, "reference_mode", True)
+    assert server.code_version() is None
 
 
 def test_the_presenter_code_runs_end_to_end(tmp_path, monkeypatch):
@@ -93,7 +98,6 @@ def test_the_presenter_code_runs_end_to_end(tmp_path, monkeypatch):
         (tmp_path / f"{name}.py").write_text(source)
     monkeypatch.setattr(learner, "ROOT", tmp_path)
     assert "6/8 hits" in check("shared", reference=False)
-    assert "Policy passed" in check("policy", reference=False)
     from _internal.maze.checks import check_navigation
     assert check_navigation("shared") == "Shared memory passed."
 

@@ -29,5 +29,4 @@ def load():
         remember=memory.remember,
         recall=recall,
         decide=memory.decide,
-        race_policy=getattr(memory, "race_policy", None),
     )

@@ -6,6 +6,7 @@ let seed=300, focusIndex=5;
 let flyButtons=[];
 let mode='none', bundle=null, world=null, busy=false, playing=false, elapsed=0, lastTime=0, speed=2;
 let disconnected=false;
+let savedVersion=null, checkingVersion=false;
 let sourceReplay=null, predicting=false;
 let positions=null, brainBackground=null, projectNeuron=null, lastEvidence='';
 function playbackSource(){const source=bundle?.failed?'Interrupted computation':bundle?.streaming?'Live computation':'Computed now';return source+(bundle?.disconnected?' · Steering disconnected':'');}
@@ -331,7 +332,6 @@ function update(){
   const done=bundle.hero.complete!==false&&elapsed>=bundle.hero.summary.time_ms;
   const exited=bundle.flies.filter(r=>r.summary.exit&&elapsed>=r.summary.time_ms).length;
   if($('fork-link'))$('fork-link').hidden=mode==='none';
-  $('challenge-link').hidden=mode!=='shared'||bundle.streaming||bundle.failed;
   $('group-result').textContent=`${exited}/${bundle.flies.length}`;
   flyButtons.forEach((button,index)=>{
     const run=bundle.flies[index],finished=run.complete!==false&&elapsed>=run.summary.time_ms;
@@ -384,7 +384,10 @@ function begin(data,streaming=false){
 }
 function receive(message){
   if(message.type==='error')throw Error(message.detail);
-  if(message.type==='begin'){begin(message.data,true);return;}
+  if(message.type==='begin'){
+    if(message.data.mode!=='none')$('code-update').hidden=true;
+    begin(message.data,true);return;
+  }
   if(!bundle?.streaming)throw Error('The live run sent data before its starting state.');
   if(message.type==='batch'){
     for(const item of message.flies){
@@ -454,9 +457,28 @@ async function start({newGroup=false}={}){
   }
 }
 const ready=(async()=>{
-  const responses=await Promise.all([fetch('/assets/brain-positions.bin'),fetch('/api/status')]);if(responses.some(r=>!r.ok))throw Error('The display could not load. Restart the workshop.');positions=new Float32Array(await responses[0].arrayBuffer());const status=await responses[1].json();world=status.world;seed=status.default_seed??300;$('message').textContent=`${status.code}. Start with No memory.`;
+  const responses=await Promise.all([fetch('/assets/brain-positions.bin'),fetch('/api/status')]);if(responses.some(r=>!r.ok))throw Error('The display could not load. Restart the workshop.');positions=new Float32Array(await responses[0].arrayBuffer());const status=await responses[1].json();savedVersion=status.code_version;world=status.world;seed=status.default_seed??300;$('message').textContent=`${status.code}. Start with No memory.`;
   prepareBrain();update();
 })();
+async function checkSavedCode(){
+  if(document.hidden || !savedVersion || checkingVersion)return;
+  checkingVersion=true;
+  try{
+    const response=await fetch('/api/code-version',{cache:'no-store'});
+    if(!response.ok)return;
+    const version=await response.json();
+    if(version && version!==savedVersion){
+      savedVersion=version;
+      $('code-update').hidden=false;
+    }
+  }catch{
+    // A later focus event retries if the local server was temporarily unavailable.
+  }finally{
+    checkingVersion=false;
+  }
+}
+window.addEventListener('focus',checkSavedCode);
+document.addEventListener('visibilitychange',checkSavedCode);
 ready.catch(error=>$('message').textContent=error.message);
 $('run').addEventListener('click',()=>start({newGroup:mode==='none'}));
 for(const button of document.querySelectorAll('.stage'))button.addEventListener('click',()=>selectStage(button.dataset.mode));
