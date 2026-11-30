@@ -4,7 +4,7 @@
     "kind": "cover",
     "title": "Give a fly\na memory",
     "timing": "0–1",
-    "notes": "Open with a show of hands. Your coding agent worked on a failing test for ten minutes and never fixed it. Would you keep anything from that run? Hold the answer until the newcomer’s first fork. Workshop files: https://github.com/qdrant-labs/fly-memory/tree/workshop",
+    "notes": "Open with a show of hands. Your coding agent worked on a failing test for ten minutes and never fixed it. Would you keep anything from that run? Hold the answer until the newcomer’s first fork. Workshop files: https://github.com/qdrant-labs/fly-memory",
     "number": 1
   },
   {
@@ -124,7 +124,7 @@
     "kind": "closing",
     "title": "What should your\nagent retrieve?",
     "timing": "56–60",
-    "notes": "Hear two release decisions. What evidence would make you disable shared reads? Take questions. Workshop files: https://github.com/qdrant-labs/fly-memory/tree/workshop",
+    "notes": "Hear two release decisions. What evidence would make you disable shared reads? Take questions. Workshop files: https://github.com/qdrant-labs/fly-memory",
     "number": 16
   }
 ]
