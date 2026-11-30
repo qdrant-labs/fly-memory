@@ -1,4 +1,4 @@
-"""Experiments 2 and 3: supply sensory input and choose eligible visits."""
+"""Personal and shared memory: supply sensory input and choose eligible visits."""
 
 from qdrant_edge import FieldCondition, Filter, MatchValue
 

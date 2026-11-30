@@ -18,11 +18,5 @@ workshop-results.json
 state/
 .workshop-tools/
 
-# Local slide exports. Present from the native Google deck.
-/_maintainer/workshop-review.pptx
-/_maintainer/slides.pdf
-
-# Presenter artwork and reproducible benchmark output
-/_maintainer/assets/*.png
-/_maintainer/assets/*.jpg
-/_maintainer/evaluation.json
+# Local presenter notes, slide assets, and exports
+/_maintainer/

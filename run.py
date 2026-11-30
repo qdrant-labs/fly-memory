@@ -64,7 +64,10 @@ def main():
         from _internal.maze.cohort_evaluate import evaluate
 
         result = evaluate([50000, 50008])
-        Path("_maintainer/evaluation.json").write_text(json.dumps(result, indent=2))
+        output = Path("_internal/artifacts/evaluation.json")
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(result, indent=2))
+        print(output)
         raise SystemExit(0 if result["passed"] else 1)
     import uvicorn
 

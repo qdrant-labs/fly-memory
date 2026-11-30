@@ -6,14 +6,14 @@ Read [AGENTS.md](AGENTS.md) for the pinned Qdrant Edge SDK and build instruction
 
 This is a 60-minute conference workshop for AI builders, including retrieval beginners. Teach retrieval through a fun worked example. Prioritize intuitive visuals, visible evidence, and transfer to other workloads. Keep Qdrant branding accurate and avoid sales language.
 
-The flow is: context, no-memory demo, retrieval lesson, personal-memory build, personal demo, shared-memory lesson, shared-memory build, shared demo, and conclusion. Attendees clone the repository and implement three experiments alongside the presenter. The 27 Google Slides use minimal text, diagrams, and detailed notes. Use the same fly views throughout the concepts. Keep the visuals simple while teaching the technical mechanisms. The demos teach behavior; the slides teach how retrieval works and which design choices matter. Use short formulas, signatures, field names, and predicates when they explain the mechanism. Keep full executable functions in speaker notes and the editor. Repeat a visual when it explains a new step or a useful comparison. The conclusion maps the design choices to other systems.
+The flow is: context, no-memory demo, retrieval lesson, personal-memory build, personal demo, shared-memory lesson, shared-memory build, shared demo, and conclusion. Attendees clone the repository and complete two hands-on portions alongside the presenter. The 27 Google Slides use minimal text, diagrams, and detailed notes. Use the same fly views throughout the concepts. Keep the visuals simple while teaching the technical mechanisms. The demos teach behavior; the slides teach how retrieval works and which design choices matter. Use short formulas, signatures, field names, and predicates when they explain the mechanism. Keep full executable functions in speaker notes and the editor. Repeat a visual when it explains a new step or a useful comparison. The conclusion maps the design choices to other systems.
 
 ## Edit surfaces
 
 | File | Role |
 | --- | --- |
 | `memory.py` | Build one: implement shard creation, point construction, storage, and search. Keep the reference demo consumer. |
-| `pipeline.py` | Build two: convert a selected warning to a sensory rate. Build three: change scope for newcomers. |
+| `pipeline.py` | Build one: convert a selected warning to a sensory rate. Build two: change scope for newcomers. |
 | `fly_brain.py` | Explain the real sensory adapter and neural readout. Attendees need not edit it. |
 
 The starter TODOs are intentional. `--solution` runs the completed reference without changing these files. The explorer shows active source and presenter files. It hides archives, generated files, and local tools.
@@ -32,11 +32,11 @@ Show actual returns, cosine scores, local query-call times, and spikes. Cosine m
 
 ## Handoff: 2026-11-10
 
-The opening group uses seeds 300–307 and focuses A6/B6. It produced four, six, and eight exits across the stages. **New group** samples fresh seeds. The held-out evaluation uses 50000–50015: 5/16, 9/16, and 16/16 exits within 65 seconds. See [evaluation details](_maintainer/evaluation-summary.md) for full measures and limitations.
+The opening group uses seeds 300–307 and focuses A6/B6. It produced four, six, and eight exits across the stages. **New group** samples fresh seeds. The held-out evaluation uses 50000–50015: 5/16, 9/16, and 16/16 exits within 65 seconds. See [evaluation details](https://github.com/qdrant-labs/fly-memory/blob/e5d0439203d673ed1ebc5fa10b2f7972832cc714/_maintainer/evaluation-summary.md) for full measures and limitations.
 
 Checks cover the server, browser, saved-code refresh, dense neural integration, and ownership audit. Work inline. Dylan rejected repeated or parallel reviews. Preserve the current design during manual finishing.
 
-Start with [the presenter guide](_maintainer/presenter.md) for timing, exact builds, controls, and recovery. [Slide notes](_maintainer/slides.json) contain the lesson details.
+The live Google deck contains the presenter notes and timing.
 
 ```sh
 uv run run.py                         # Workshop starter code; http://127.0.0.1:8766

@@ -1,4 +1,4 @@
-"""The exact code taught on stage. Use it for notes and isolated validation."""
+"""Completed exercise fixtures for isolated attendee-path tests."""
 
 import ast
 import inspect
@@ -6,7 +6,7 @@ from pathlib import Path
 
 from _internal.maze import memory as reference
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 REMEMBER = '''def remember(shard, point):
     """Add the supplied observation to Qdrant."""

@@ -3,7 +3,7 @@
 from fastapi.testclient import TestClient
 
 from _internal.maze import learner, server
-from _maintainer.builds import completed_sources
+from _internal.tests.workshop_builds import completed_sources
 
 
 def test_real_shared_shard_and_repeated_runs():
@@ -66,7 +66,7 @@ def test_real_shared_shard_and_repeated_runs():
 
 def unfinished_memory(monkeypatch, tmp_path):
     """Exercise starter failures even when attendees have completed their local edits."""
-    from _maintainer.builds import replace_functions
+    from _internal.tests.workshop_builds import replace_functions
 
     code = completed_sources()
     stubs = {
