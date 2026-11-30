@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 
 from qdrant_edge import Distance, EdgeConfig, EdgeShard, EdgeVectorParams, Point
 
-from . import fork_lab, learner, memory
+from . import fork_lab, learner, memory, visit_lab
 from .kernel import Kernel
 from .simulation import run
 from .workshop_world import WorkshopWorld
@@ -22,7 +22,10 @@ def check_eligibility(backend, stage):
         (4, WorkshopWorld.id, "another-protocol", "A"),
         (5, "another-world", memory.PROTOCOL, "B"),
         (6, WorkshopWorld.id, "another-protocol", "B"),
-        (7, WorkshopWorld.id, memory.PROTOCOL, "C"),
+        (7, WorkshopWorld.id, memory.PROTOCOL, "A2"),
+        (8, WorkshopWorld.id, memory.PROTOCOL, "B5"),
+        (9, "another-world", memory.PROTOCOL, "A2"),
+        (10, WorkshopWorld.id, "another-protocol", "A2"),
     ]
     with TemporaryDirectory() as directory:
         location = Path(directory) / "eligibility"
@@ -44,6 +47,7 @@ def check_eligibility(backend, stage):
                             "world": world,
                             "protocol": protocol,
                             "source_fly": source,
+                            "source_group": "A" if source in {"A", "A2"} else "B",
                             "outcome": "returned",
                         },
                     ),
@@ -63,12 +67,12 @@ def check_eligibility(backend, stage):
                     WorkshopWorld.id,
                     protocol=memory.PROTOCOL,
                     owner="B",
-                    exclude_fly="B",
+                    shared=True,
                 )
                 if {int(hit.id) for hit in hits} != {1, 7}:
                     raise ValueError(
                         "Shared eligibility failed. scope() must require matching world "
-                        "and protocol, and exclude this fly."
+                        "and protocol, and include only source_group A."
                     )
             _check_retrieval(backend, shard, vector)
         finally:
@@ -118,8 +122,67 @@ def _check_retrieval(backend, shard, query):
         )
 
 
+def check_visit(backend):
+    _, matches = visit_lab.recorded_query(backend, 0.90)
+    _, strict = visit_lab.recorded_query(backend, 0.98)
+    if len(matches) != 1 or strict:
+        raise ValueError(
+            "A6 should retrieve one completed visit at 0.90 and none at 0.98."
+        )
+    hit = matches[0]
+    if hit.payload["source_fly"] != "A6" or hit.payload["outcome"] != "returned":
+        raise ValueError("Keep the recorded visit's owner and outcome in its payload.")
+    return f"A6 · returned to START · cosine {hit.score:.3f}. At 0.98: 0 matches."
+
+
+def check_signal(backend):
+    world = WorkshopWorld()
+    query, _ = visit_lab.recorded_query(backend, 0.90)
+    snapshot = query["query"]["snapshot"]
+    lines = []
+    with Kernel() as kernel:
+        for mode in ("none", "personal"):
+            run_backend = memory if mode == "none" else backend
+            result = run(
+                kernel,
+                world,
+                seed=305,
+                owner="A6",
+                mode=mode,
+                duration=26,
+                backend=run_backend,
+            )
+            decision = next(
+                (
+                    d
+                    for d in result["decisions"]
+                    if any(v["snapshot"] == snapshot for v in d["views"])
+                ),
+                None,
+            )
+            if decision is None:
+                raise ValueError(
+                    "A6 did not reach the recorded opening. Check the sensory input for a missing warning."
+                )
+            left, right = decision["decision_input"]
+            if (left, right) != ((30, 30) if mode == "none" else (0, 30)):
+                raise ValueError(
+                    f"{mode}: unexpected input {left}/{right} Hz. Inspect sensory_input()."
+                )
+            turn = (
+                "left" if decision["choice"] == decision["candidates"][0] else "right"
+            )
+            lines.append(
+                f"{mode}: {left:g}/{right:g} Hz · neural readout {decision['decision_readout']:+.3f} · turned {turn}"
+            )
+    return "\n".join(lines)
+
+
 def check(stage, reference=False):
     backend = memory if reference else learner.load()
+    if stage == "signal":
+        return check_signal(backend)
+    visit_result = check_visit(backend)
     check_eligibility(backend, stage)
     if stage == "shared":
         for shared, expected in ((False, [0, 0]), (True, [6, 8])):
@@ -129,7 +192,7 @@ def check(stage, reference=False):
                     "B4 scope failed. Inspect the owner and compatibility filters."
                 )
         return "Shared memory passed. B4 personal: 0/0 hits. Shared: 6/8 hits."
-    return "Personal memory passed."
+    return "Personal memory passed. " + visit_result
 
 
 def check_navigation(stage, reference=False):

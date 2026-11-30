@@ -22,4 +22,4 @@ The independent dense neural checks passed four cases, including persistent stat
 
 Source hashes describe the measured run. The report lists later release changes. They preserve normal-mode movement and retrieval.
 
-The full records, scores, source hashes, and audit results are in [evaluation.json](evaluation.json). The protocol is in [evaluation-protocol.json](evaluation-protocol.json). These results describe one fixed maze and a scene-specific descriptor. They establish neither general maze solving nor biological planning.
+The full records, scores, source hashes, and audit results are in [published run records](https://github.com/qdrant-labs/fly-memory/blob/86d0c109ff7d6ba533566c0f0851fed85293c89c/_maintainer/evaluation.json). The protocol is in [evaluation-protocol.json](evaluation-protocol.json). These results describe one fixed maze and a scene-specific descriptor. They establish neither general maze solving nor biological planning.

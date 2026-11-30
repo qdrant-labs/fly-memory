@@ -21,13 +21,13 @@ class FlyBrain:
     def step(self, bearing, scan=False, trace=False, options=None):
         if options is not None:
             # Two visible options become eye-channel input. Memory can suppress one.
-            left, right = options
+            left_hz, right_hz = options
         else:
-            left, right = (50.0, 0.0) if scan else encode_bearing(bearing)
+            left_hz, right_hz = (50.0, 0.0) if scan else encode_bearing(bearing)
         # The worker integrates 138,639 neurons and reads six descending cells per side.
         # Its fixed decoder returns steering from those measured spike counts.
-        neural = self.kernel.step(self.fly, self.seed, left, right, trace=trace)
-        return left, right, neural
+        neural = self.kernel.step(self.fly, self.seed, left_hz, right_hz, trace=trace)
+        return left_hz, right_hz, neural
 
     @staticmethod
     def select(neural, candidates, mute=False, reverse=False):

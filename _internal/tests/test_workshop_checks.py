@@ -13,22 +13,22 @@ def test_reference_eligibility_contract():
     check_eligibility(memory, "shared")
 
 
-@pytest.mark.parametrize("omitted", ["world", "protocol", "source_fly", "all"])
+@pytest.mark.parametrize(
+    "omitted", ["world", "protocol", "source_fly", "source_group", "all"]
+)
 def test_check_rejects_missing_saved_conditions(monkeypatch, omitted):
     def scope(world, protocol, fly, shared=False):
-        fields = {"world": world, "protocol": protocol, "source_fly": fly}
-        must = [
-            FieldCondition(key, match=MatchValue(value))
-            for key, value in fields.items()
-            if key != omitted
-            and omitted != "all"
-            and (key != "source_fly" or not shared)
-        ]
+        fields = {"world": world, "protocol": protocol}
+        if shared:
+            fields["source_group"] = "A"
+        else:
+            fields["source_fly"] = fly
         return Filter(
-            must=must,
-            must_not=[FieldCondition("source_fly", match=MatchValue(fly))]
-            if shared and omitted not in {"source_fly", "all"}
-            else None,
+            must=[
+                FieldCondition(key, match=MatchValue(value))
+                for key, value in fields.items()
+                if key != omitted and omitted != "all"
+            ]
         )
 
     def recall(shard, vector, eligibility):
@@ -47,10 +47,14 @@ def test_check_rejects_missing_saved_conditions(monkeypatch, omitted):
         "read_module",
         lambda name: (
             SimpleNamespace(
-                remember=memory.remember, recall=recall, decide=memory.decide
+                create_shard=memory.create_shard,
+                make_visit=memory.make_visit,
+                remember=memory.remember,
+                recall=recall,
+                decide=memory.decide,
             )
             if name == "memory"
-            else SimpleNamespace(scope=scope)
+            else SimpleNamespace(scope=scope, fork_inputs=memory.fork_inputs)
         ),
     )
     with pytest.raises(ValueError, match="eligibility failed"):
@@ -58,7 +62,7 @@ def test_check_rejects_missing_saved_conditions(monkeypatch, omitted):
 
 
 def test_personal_build_cannot_pass_shared_check():
-    def recall(shard, vector, world, exclude_fly=None, protocol=None, owner="A"):
+    def recall(shard, vector, world, shared=False, protocol=None, owner="A"):
         return memory.recall(shard, vector, world, protocol=protocol, owner=owner)
 
     backend = SimpleNamespace(remember=memory.remember, recall=recall)
@@ -102,7 +106,11 @@ def test_check_rejects_invalid_saved_retrieval(monkeypatch, overrides, reverse, 
         "read_module",
         lambda name: (
             SimpleNamespace(
-                remember=memory.remember, recall=recall, decide=memory.decide
+                create_shard=memory.create_shard,
+                make_visit=memory.make_visit,
+                remember=memory.remember,
+                recall=recall,
+                decide=memory.decide,
             )
             if name == "memory"
             else read_module(name)

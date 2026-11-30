@@ -43,7 +43,7 @@
     "id": "nyc_everywhere",
     "title": "Retrieval is everywhere",
     "timing": "7–8",
-    "notes": "Flash the collage. Ask someone to name a query that nobody typed. Then switch to the browser.",
+    "notes": "Think about how often an app has room to show you only a few things, even though it has thousands to choose from. Before it can decide what goes first, it has to find a set of items worth considering. That first step is retrieval.\n\nSometimes you tell the app what you want. Other times, what you are looking at or what you just did gives it a query. You see the few items it puts in front of you. Everything it missed stays out of view, however useful it might have been.\n\nOur fly faces the same question at a fork: which past visit is worth bringing back right now? Let’s watch what happens before it has any visits to draw on.",
     "kind": "concept",
     "number": 6
   },
@@ -104,55 +104,55 @@
     "notes": "A6’s two view vectors have a cosine similarity of 0.976. The two white ticks mark alternative minimum scores; the green tick marks the same observed match. Vote twice. At 0.90 it stays in the results. At 0.98 it drops out. Which cutoff is better? We know what each does to this one visit. To choose one for an application, judge useful and irrelevant matches across representative queries. Before advancing, ask: “From 0.976 alone, where did that earlier path lead?” Give the room time to answer."
   },
   {
-    "kind": "concept",
-    "id": "nyc_a6_saved_visit",
-    "number": 14,
-    "title": "Why does A6’s left input drop?",
-    "timing": "21–23",
-    "notes": "Show A6’s left opening at 23.08 seconds beside its own earlier view. The cosine score of 0.976 measures visual similarity. The earlier traversal took A6 back to START. That outcome is why the application drops the left sensory input from 30 Hz to 0 Hz. The right input stays at 30 Hz. The simulated brain selects the turn. Ask which part of this decision would change if the same view had led to another opening."
-  },
-  {
     "id": "nyc_edge_overview",
     "title": "Where does the fly keep its memories?",
-    "notes": "Qdrant Edge is the vector search engine running inside this Python app. The local shard stores the fly’s points. Each completed visit has a view vector and a payload with its source and observed outcome. The next opening supplies the query vector. Edge returns scored visits that meet the scope filter. The application reads the outcome and adjusts the sensory input. Open memory.py for the two operations you just saw.",
-    "timing": "23–24",
-    "number": 15
+    "notes": "Qdrant Edge runs in this Python app. Its local shard stores points. Each point has a searchable view vector and a payload describing a completed visit. At the next opening, search with its view vector and read the outcome from the returned payload. Switch to the IDE and open memory.py.",
+    "timing": "21–22",
+    "number": 14
   },
   {
     "id": "flydeck_13",
     "kind": "personal",
-    "title": "Build one · Personal memory",
-    "timing": "24–31",
-    "notes": "Run the personal stage after the check. Compare A6 and A2 with the baseline: A6 now exits in 53.86 seconds; A2 now times out. Ask partners to explain why one fly is insufficient to judge the build.\n\nAsk: “Two entrances look identical but belong to different mazes. Should the fly use the other memory?” Take a vote.\n\nOpen memory.py. Build remember to save a completed visit and recall to search earlier visits. Use the README prompt or write both functions yourself. Keep the maze and owner filters in the query.\n\nPresenter code reference\n\ndef remember(shard, point):\n    \"\"\"Add the supplied observation to Qdrant.\"\"\"\n    shard.update(UpdateOperation.upsert_points([point]))\n\ndef recall(shard, vector, scope):\n    \"\"\"Search the view vector. Apply the supplied eligibility filter.\"\"\"\n    return shard.query(QueryRequest(\n        query=Query.Nearest(vector, using=\"view\"),\n        limit=10,\n        score_threshold=MIN_SCORE,\n        filter=scope,\n        with_payload=True,\n    ))\n\nRun Personal memory with the same group. Inspect A6’s earlier visit and check the observed outcome before moving on to shared memory. Return to the slides after the personal run. What could help the next fly on its first visit?",
-    "number": 16
+    "title": "1. Store and search a visit",
+    "timing": "22–29",
+    "notes": "Give attendees seven minutes. Use the first README prompt to connect memory.py to Qdrant Edge. Create the local shard, construct a point, upsert it, and query for scored visits with payloads. Use the supplied encoder and scope. Run the personal check and open Inspect A6’s visit. Show the query image and the stored image. Ask what happens to the match when the minimum rises to 0.98. Let attendees click once to find out. The database and query stay the same. Continue to the brain input experiment.\n\nPresenter reference\n\ndef create_shard(path):\n    \"\"\"Create the local store for captured opening views.\"\"\"\n    view = EdgeVectorParams(size=192, distance=Distance.Cosine)\n    return EdgeShard.create(str(path), EdgeConfig(vectors={\"view\": view}))\n\ndef make_visit(identifier, view_vector, observed):\n    \"\"\"Search by appearance. Keep the completed outcome and its source in the payload.\"\"\"\n    return Point(identifier, {\"view\": view_vector}, observed)\n\ndef remember(shard, point):\n    \"\"\"Add the supplied observation to Qdrant.\"\"\"\n    shard.update(UpdateOperation.upsert_points([point]))\n\ndef recall(shard, vector, scope, minimum_score=MIN_SCORE):\n    \"\"\"Search the view vector. Apply the supplied eligibility filter.\"\"\"\n    return shard.query(QueryRequest(\n        query=Query.Nearest(vector, using=\"view\"),\n        limit=10,\n        score_threshold=minimum_score,\n        filter=scope,\n        with_payload=True,\n    ))",
+    "number": 15
+  },
+  {
+    "kind": "concept",
+    "id": "nyc_a6_saved_visit",
+    "number": 16,
+    "title": "2. Connect memory to the brain",
+    "timing": "29–37",
+    "notes": "Open pipeline.py. Ask the room to predict A6’s two input rates. Implement sensory_input(warning): supply 30 Hz when there is no selected warning and 0 Hz when a warning applies. Run the signal check. Both runs use A6, the same seed, and the same observed opening. The measured readout changes from −0.443 to +0.637 and the turn changes from left to right. Show fork_inputs in pipeline.py and step and select in fly_brain.py. Qdrant returns evidence. The application maps it to sensory input; the fixed model produces steering. Start the Personal memory group and let it complete before sharing. If time is short, skip inspecting a second fly.\n\nPresenter reference\n\ndef sensory_input(warning):\n    \"\"\"Return the input rate in Hz for one opening.\"\"\"\n    if warning is None:\n        return 30.0\n    return 0.0\n\ndef fork_inputs(left_warning, right_warning):\n    \"\"\"Map the left and right openings to the corresponding input channels.\"\"\"\n    left_hz = sensory_input(left_warning)\n    right_hz = sensory_input(right_warning)\n    return left_hz, right_hz"
   },
   {
     "id": "nyc_shared_why",
     "title": "What can B4 learn on its first visit?",
     "notes": "B4 has never visited this fork. Ask everyone to predict the result of searching B4’s own history. Then keep the picture fixed and include completed visits from the earlier flies. A2 saw a similar left opening and returned to START. Ask what changed between the searches. Only the eligible sources changed. The encoder, query vector, and similarity measure stayed the same.",
     "number": 17,
-    "timing": "31–33"
+    "timing": "37–38"
   },
   {
     "id": "nyc_shared_code",
     "title": "Why did my fix pass locally and fail in CI?",
     "notes": "Imagine I fix an import on my Mac. The tests pass locally, but Linux CI still fails. I ask my coding agent what I missed. It finds a teammate’s incident note from this repository: their Mac accepted either capitalization, but CI required the filename to match exactly. My agent checks my checkout. I imported logo.svg and the tracked file is Logo.svg. Now I have a one-line fix to test. Ask what the note gave the agent, and what it still had to verify.",
     "number": 18,
-    "timing": "33–35"
+    "timing": "38–40"
   },
   {
     "id": "flydeck_15",
     "kind": "shared_build",
-    "title": "Build two · Shared memory",
-    "timing": "35–38",
-    "notes": "Personal memory searches one fly’s completed visits. Shared memory changes who can contribute evidence for a newcomer. Keep world and protocol fixed. In pipeline.py change only the source filter, then run the shared check. Ask what the equivalent boundaries would be for a team coding agent: access to the repository and compatibility with its current build system.",
+    "title": "3. Share the same memory",
+    "timing": "40–46",
+    "notes": "Use the third README prompt to share completed observations. Edit scope in pipeline.py. Keep world and protocol fixed. Personal scope takes the ID of the fly making the query from the simulation. The viewer can follow any fly. Shared scope searches completed visits labeled source_group A. A B5 visit would stay outside that scope, even though B5 and B4 are different flies. Run the shared check. At Test B4’s scope, toggle Personal and Shared. The same queries change from zero hits to six left and eight right. This is the same store and same search with a different set of eligible records. Ask for one scope a team coding agent would need.\n\nPresenter reference\n\ndef scope(world, protocol, fly, shared=False):\n    \"\"\"Use compatible observations from the current memory scope.\"\"\"\n    must = [\n        FieldCondition(\"world\", match=MatchValue(world)),\n        FieldCondition(\"protocol\", match=MatchValue(protocol)),\n    ]\n    if shared:\n        must.append(FieldCondition(\"source_group\", match=MatchValue(\"A\")))\n    else:\n        must.append(FieldCondition(\"source_fly\", match=MatchValue(fly)))\n    return Filter(must=must)",
     "number": 19
   },
   {
     "id": "flydeck_16",
     "kind": "sharing",
     "title": "Which input changes at B4’s first fork?",
-    "timing": "38–42",
+    "timing": "46–48",
     "notes": "Switch to the shared run. Pause at B4’s first fork and collect predictions before showing its recorded turn. B4 turns right and exits in 19.38 seconds. Now ask whether that one fly represents the group.\n\nB4 searches once for each opening. The best left match says an earlier fly ended up back at START. The right match scores even higher and says the route stayed open.\n\nGive pairs 15 seconds: “Which opening carries a warning? What does the higher score on the right tell you?” Hold the turn until they answer.",
     "number": 20
   },
@@ -160,16 +160,16 @@
     "id": "flydeck_24",
     "kind": "transfer",
     "title": "How many flies escaped?",
-    "timing": "42–45",
+    "timing": "48–50",
     "notes": "These are held-out flies on 16 matched seeds in one fixed maze. Each filled dot is an exit before the 65-second deadline. Personal memory increased exits from five to nine, but dead ends rose from nine to 14. Shared memory produced 16 exits, no dead ends, and no false exclusions. Compare a search result with the task outcome. Which result would you want before trying this on a different layout? The full measures are on appendix slide 27.",
     "number": 21
   },
   {
     "id": "flydeck_02",
     "kind": "evaluation",
-    "title": "Would you enable shared memory?",
-    "timing": "45–54",
-    "notes": "Minutes 45–48: Open a second recorded fork in the junction history. Each pair finds one returned score and its observed outcome. Predict whether a 0.98 minimum keeps that visit. Check the score and swap roles. Compare with A6: its useful 0.976 match disappears. This is a cutoff comparison on recorded results. A changed trajectory needs a new run. Minutes 48–51: Identify one case where a correct search could still lead to a poor task outcome. Choose a relevant-hit measure and a task measure. Minutes 51–54: Decide whether to enable sharing in this maze and whether to enable it in a changed layout. Defend the decision with one measured result and one missing test.",
+    "title": "Where would retrieval fit in your app?",
+    "timing": "50–54",
+    "notes": "Ask pairs for one way they could connect their own app to retrieval. What would they store? What request would retrieve it? What action would use it? Hear one example. If time permits, ask how they would know it helped. Use any remaining time for people to finish their shared run. Continue with the warehouse example.",
     "number": 22
   },
   {

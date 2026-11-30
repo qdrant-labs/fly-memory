@@ -74,7 +74,7 @@ def main():
     args.add_argument(
         "--prepare", action="store_true", help="Install and test before the event."
     )
-    args.add_argument("--check", choices=("personal", "shared"))
+    args.add_argument("--check", choices=("personal", "signal", "shared"))
     options = args.parse_args()
     env = os.environ.copy()
     env["UV_PROJECT_ENVIRONMENT"] = str(ROOT / ".venv")

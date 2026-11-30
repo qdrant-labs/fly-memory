@@ -152,13 +152,13 @@ def test_edge_filters_and_duplicate_conflict(tmp_path):
             memory.remember(shard, point(i, 0.999 - i * 0.001))
         hits = memory.recall(shard, vector, World.id)
         assert len(hits) == 3 and memory.decide(hits) is not None
-        memory.remember(shard, point(4, 0.995, "open"))
+        memory.remember(shard, point(4, 0.91, "open"))
         hits = memory.recall(shard, vector, World.id)
         assert hits[3].payload["outcome"] == "open"
         assert memory.decide(hits) is None
         memory.remember(shard, point(5, 1.0, world="other"))
         memory.remember(shard, point(6, 1.0, protocol="observer-v1"))
         assert len(memory.recall(shard, vector, World.id)) == 4
-        assert memory.recall(shard, vector, World.id, exclude_fly="A") == []
+        assert memory.recall(shard, vector, World.id, shared=True) == []
     finally:
         shard.close()

@@ -2,7 +2,7 @@
 
 [Google Slides](https://docs.google.com/presentation/d/1aj-Nia6P6c8aZw6a_gu1u8tqcZn0tQ2mNLOttiZOWCI/edit) · [Repository](https://github.com/qdrant-labs/fly-memory)
 
-**60 minutes, including three for questions.** Each pair builds retrieval, traces a retrieved visit to a turn, and designs a release test for an agent they use.
+**60 minutes, including three for questions.** Each pair builds retrieval, changes sensory input, shares observations, and designs a release test for an agent they use.
 
 ## Prepare
 
@@ -18,21 +18,21 @@ Show the opening QR before the session. Have attendees open the starter and `mem
 | --- | --- | --- |
 | 0–8 | 1–6 | Ask whether one fly can help another escape. Show how a help query retrieves ranked articles. Compare an explicit shopping query with an implicit feed query. Show the robot retrieving a snack station before the collage. |
 | 8–13 | 7–8 | Run the baseline. Follow A2 and A6. Explain the fixed brain wiring. |
-| 13–23 | 9–14 | Follow one completed visit through encoding, cosine ranking, thresholding, and a change to sensory input. |
-| 23–24 | 15 | Trace the local Edge shard inside the app. |
-| 24–31 | 16 | Build personal memory, replay both flies, and compare their different outcomes. |
-| 31–38 | 17–19 | Predict what a newcomer can retrieve, compare a teammate’s incident, and build shared retrieval. |
-| 38–45 | 20–21 | Predict B4’s turn, play it, and reveal the held-out exits. |
-| 45–54 | 22 | Inspect another recorded fork. Make a release decision with one measured outcome and one missing test. |
+| 13–22 | 9–14 | Choose the record, compare encoders, inspect cosine ranking and a cutoff, then trace the Edge shard. |
+| 22–29 | 15 | Build one. Create the shard, store A6’s completed visit, and run the same query at 0.90 and 0.98. |
+| 29–37 | 16 | Build two. Predict both inputs, implement sensory_input, and compare two measured neural turns. Run Personal memory before sharing. |
+| 37–40 | 17–18 | Ask what a newcomer could learn. Connect B4’s empty memory with a teammate’s past CI incident. |
+| 40–48 | 19–20 | Build three. Change scope, compare personal and shared results, then predict B4’s turn before replaying it. |
+| 48–54 | 21–22 | Reveal exits. Ask where attendees could use the same connection in their own apps. |
 | 54–57 | 23 | Revisit the opening robot example. Decide whether to trust another robot’s last sighting. |
 | 57–60 | 24 | Hear an attendee’s proposed use and take questions. End the presentation here. |
 | Reference | 25–27 | Use these slides for questions about eligible visits, ranking, or complete benchmark results. |
 
-If a coding assistant is still writing when the replay starts, show the reference run so everyone can predict the outcome.
+If time is tight, show one matched A6 turn and one B4 query. Skip the second fly and the release discussion. If an assistant is still writing, show the presenter’s completed run and continue.
 
 Pair neighbors. One follows A2 and one follows A6. Solo attendees can switch flies in the same run. Each records exit or timeout before and after the personal build. A2 exits in 53.84 s without memory, then times out at 65 s with personal memory. A6 times out without memory, then exits in 53.86 s with personal memory. Give partners 20 seconds to reconcile what they saw. Ask whether they would publish a completed traversal from A2. Capture a vote before slide 20.
 
-Give attendees the [personal task](../README.md#personal-memory) and [shared task](../README.md#shared-memory) from the README. They can write the edits directly or give the same task to their coding assistant. Everyone predicts the result and inspects the replay. Show the reference if a check is still failing one minute before the next run.
+Use the three tasks in the [README](../README.md#personal-memory). They can write the edits directly or give the same task to their coding assistant. Everyone predicts the result and inspects the replay. Show the reference if a check is still failing one minute before the next run.
 
 During sharing, ask which repository and revision make an earlier failed command relevant to a teammate. Close by asking what evidence an agent should save, who can retrieve it, and how a result should inform its next action.
 
@@ -48,37 +48,23 @@ Start each stage with the current run alone. Ask what evidence the fly can acces
 
 The opening No memory demo supplies no records to Personal memory. **Run again resets each A fly’s searchable memory.** Shared B flies read all completed A observations. B flies cannot read other B flies from this group. The gray path replays the selected fly’s earlier matched run.
 
-## Build one
+## Build one: search a completed visit
 
-Ask "Which record can we store, and when does it become eligible?" While attendees write `recall`, point out that the payload supplies the completed outcome. Similarity alone supplies no outcome.
+Open memory.py alongside the README. Have someone identify the part that is available at capture time and the part that must wait until traversal is complete. Create a local shard with a named cosine vector. Construct a point from its ID, observed view vector, and payload. Upsert it and query with the caller’s scope, minimum score, limit of ten, and payloads.
 
-Replace `remember` and `recall` in `memory.py`. Keep the supplied consumer.
+Run the personal check. Open **Inspect A6’s visit**. The current opening retrieves the stored visit at 0.90. Ask for a prediction before selecting 0.98. The query, shard contents, and scope stay fixed. A6’s 0.976 match disappears. Change back to 0.90. A coding assistant can type the SDK calls; the attendee should make both predictions.
 
-```python
-def remember(shard, point):
-    """Add the supplied observation to Qdrant."""
-    shard.update(UpdateOperation.upsert_points([point]))
+## Build two: change sensory input
 
-def recall(shard, vector, scope):
-    """Search the view vector. Apply the supplied eligibility filter."""
-    return shard.query(QueryRequest(
-        query=Query.Nearest(vector, using="view"),
-        limit=10,
-        score_threshold=MIN_SCORE,
-        filter=scope,
-        with_payload=True,
-    ))
-```
+Open pipeline.py. Implement sensory_input: 30 Hz with no selected warning, 0 Hz with a warning. The supplied fork_inputs function applies it independently to both openings. In fly_brain.py, show exactly where step sends those two rates into the model and where select reads neural steering. A zero readout makes no choice.
 
-```sh
-uv run run.py --check personal
-```
+Run the signal check. It recomputes both trials on the same seed, reconstructs the same query image, and reads each measured neural decision. With no memory the rates are 30/30 Hz and A6 turns left. With memory they are 0/30 Hz and it turns right. Ask what part of this loop would run a diagnostic command in a coding agent.
 
-Save before running the check. Select **Personal memory**, choose **A6**, and click **Replay memory** when it appears. At 23.08 s, A6 revisits the first fork and retrieves its own `returned` record at cosine 0.976. A6 captured the stored entrance at 4.16 s and crossed START at 19.44 s. Ask attendees to find that evidence under **Inspect evidence**. The left input falls from **30 Hz** to **0 Hz**, and the right stays at **30 Hz**. The green arrow shows the choice from the neural readout.
+Run Personal memory. Select A6 and open Replay memory. A6 sees the opening at 22.88 s and turns at 23.08 s. Select A2 to compare outcomes. Keep this completed A group for the next experiment.
 
-## Build two
+## Build three: share completed observations
 
-Ask "Whose observations can B4 retrieve at its first fork?" Explain that the shared pool contains only completed A observations. The owner exclusion works within that pool.
+Ask "Whose observations can B4 retrieve at its first fork?" Explain that the shared pool contains only completed A observations. The shared filter selects source_group A. A visit from another B fly would still be ineligible.
 
 The frozen fork isolates retrieval. The rehearsal reran B4’s exact two first-fork queries against the 38 published observations in Qdrant Edge. With B4’s own source required, both views return zero hits. With the shared source rule, the same vectors return six and eight hits. World, protocol, threshold, and limit stay fixed. Ask attendees what changed in the request. The counts explain availability. The next replay shows which evidence the consumer applied.
 
@@ -91,10 +77,11 @@ def scope(world, protocol, fly, shared=False):
         FieldCondition("world", match=MatchValue(world)),
         FieldCondition("protocol", match=MatchValue(protocol)),
     ]
-    source = FieldCondition("source_fly", match=MatchValue(fly))
     if shared:
-        return Filter(must=must, must_not=[source])
-    return Filter(must=[*must, source])
+        must.append(FieldCondition("source_group", match=MatchValue("A")))
+    else:
+        must.append(FieldCondition("source_fly", match=MatchValue(fly)))
+    return Filter(must=must)
 ```
 
 ```sh
@@ -115,7 +102,7 @@ Keep all eight opening-group results visible while explaining one turn. Then com
 
 ## Rehearsal evidence
 
-Codex (Sol 6.2 Medium) and Claude Code (Opus 5.5) each received the two README tasks in a separate starter copy. Both completed both builds. Their saved implementations passed the personal and shared checks on macOS arm64 and in a Debian Linux arm64 container. These rehearsals covered agent output and runtime behavior. A first-time attendee still needs to rehearse the revised 60-minute session. The laptop workflow checks the launcher and workshop on Windows, macOS, and Linux.
+Attendees may use any coding assistant. Have them open the repository so the assistant can read AGENTS.md. The launcher and three checks use the same pinned SDK.
 
 ## Controls and recovery
 
@@ -135,7 +122,7 @@ Press **R** to run the selected mode. Press **Space** to pause. Use **1**, **2**
 
 Each click streams all eight independent brains and actual Qdrant queries on one simulation clock. Movement, captured views, completed observations, and spikes arrive during computation. The flies do not interact physically. The screen states **Live computation**, then **Computed now** when computation ends. The display advances only through computed frames.
 
-If a build fails, read the displayed error and run its `--check` command. Use the completed functions here for recovery. Restart with `--solution` when you need to skip coding.
+If a build fails, read the displayed error and run its `--check` command. Use the reference implementation in _maintainer/builds.py and _internal/maze/memory.py for recovery. Restart with `--solution` when you need to skip coding.
 
 ## Explain the boundary
 
@@ -145,14 +132,10 @@ The neural readout selects fork options and controls turns. The application supp
 
 See [evaluation](evaluation-summary.md), [model notices](../_internal/brain/data/NOTICE.md), and [slide notes](slides.json) for definitions, evidence, and sources.
 
-## Release exercise, minutes 45–54
+## Apply it to your agent, minutes 50–54
 
-**45–48.** Open a second fork in the recorded junction history. Find one useful visit, read its cosine score, and predict whether a 0.98 cutoff keeps it. Compare with A6’s 0.976 match.
+Ask one pair to name a record their app could store, what could retrieve it, and which action could use the result. Hear one answer. Use the remaining time to finish the shared run. When the room is short on time, skip this discussion and close with the fleet example.
 
-**48–51.** Ask pairs to separate two questions. Did the search return a useful visit? Did acting on it help the fly exit? A changed trajectory requires a new run.
-
-**51–54.** Decide whether to enable sharing. Require one measured outcome and one missing test. Ask how the decision changes in a new maze. Slide 27 contains the full measures.
-
-**Optional discussion, if time permits.** Trade trials with another pair. Challenge their release decision with one change: a revoked permission, a new encoder, or ten times as many records. Ask which trace would distinguish a slow search from slow encoding or action execution. Time the whole request and its stages under representative filters and concurrent writes. The fly app displays local query-call time. Its tiny shard provides no production latency estimate.
+**Optional discussion, if time permits.** Trade trials with another pair. Ask what would change with a revoked permission, a new encoder, or ten times as many records. Ask which trace would distinguish a slow search from slow encoding or action execution. Time the whole request and its stages under representative filters and concurrent writes. The fly app displays local query-call time. Its tiny shard provides no production latency estimate.
 
 Simon Hearne pairs production decisions with reproducible measurements. Borrow that teaching method here. Each pair should leave with a baseline, a failure case, an outcome, and a rollback decision. [Vector Search in Production](https://simonhearne.com/2026/vector-search-production/)

@@ -8,7 +8,7 @@ Use Python 3.12 and the pinned `qdrant-edge-py==0.8.0` package (`from qdrant_edg
 
 The named vector is `view`. Use the supplied scope filter and request payloads so the decision rule can read the observed outcome. Keep the dependencies pinned. Change only the functions named in the current build and run its README check against your saved code.
 
-- Edit `memory.py` for personal memory and `pipeline.py` for shared memory.
+- Build one edits create_shard, make_visit, remember, and recall in `memory.py`. Build two edits sensory_input in `pipeline.py`. Build three edits scope in that file. Keep the caller’s minimum_score (default 0.90). Use the personal, signal, and shared checks respectively.
 - Keep the brain adapter visible in `fly_brain.py`. Keep plumbing in `_internal/maze/` and `_internal/brain/`.
 - Attendees use the presenter's files.
 - Keep worlds, initial poses, neural seeds, noise streams, and body parameters fixed across memory comparisons. Sensor input follows the current pose.
@@ -25,3 +25,4 @@ The named vector is `view`. Use the supplied scope filter and request payloads s
 - Run `uv run pytest`, `uv run ruff check`, and the neural checks after runtime changes.
 - Only the root agent edits project code. Review agents remain read-only.
 - Do not commit or push without explicit approval.
+- Do only what the prompt asks. Do not run tests, checks, linters, or the server unless the prompt asks for them. The workshop server is usually already running. This rule overrides the test and check rules in this file.

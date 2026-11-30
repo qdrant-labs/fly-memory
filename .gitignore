@@ -1,5 +1,5 @@
 # Archived source checkout and generated maintainer artifacts
-_internal/archive/source-brain/
+/_internal/archive/
 _internal/artifacts/
 __pycache__/
 *.py[cod]
@@ -21,3 +21,8 @@ state/
 # Local slide exports. Present from the native Google deck.
 /_maintainer/workshop-review.pptx
 /_maintainer/slides.pdf
+
+# Presenter artwork and reproducible benchmark output
+/_maintainer/assets/*.png
+/_maintainer/assets/*.jpg
+/_maintainer/evaluation.json

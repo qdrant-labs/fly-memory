@@ -19,10 +19,9 @@ from fastapi.responses import (
 )
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from qdrant_edge import Distance, EdgeConfig, EdgeShard, EdgeVectorParams
 from starlette.concurrency import run_in_threadpool
 
-from . import cohort, fork_lab, learner, memory
+from . import cohort, fork_lab, learner, memory, visit_lab
 from .kernel import Kernel
 from .presentation import delta, pack, record, scene
 from .simulation import run
@@ -44,17 +43,16 @@ def clear_pool(state):
         pool[1].cleanup()
 
 
-def memory_shard(state):
+def memory_shard(state, backend):
     if "pool" not in state:
         directory = TemporaryDirectory(prefix="fly-shared-memory-")
         location = Path(directory.name) / "qdrant"
         location.mkdir()
-        shard = EdgeShard.create(
-            str(location),
-            EdgeConfig(
-                vectors={"view": EdgeVectorParams(size=192, distance=Distance.Cosine)}
-            ),
-        )
+        try:
+            shard = backend.create_shard(location)
+        except Exception:
+            directory.cleanup()
+            raise
         state["pool"] = shard, directory
     return state["pool"][0]
 
@@ -94,6 +92,24 @@ def kernel():
 @app.get("/")
 def index():
     return FileResponse(STATIC / "index.html")
+
+
+@app.get("/visit", response_class=HTMLResponse)
+def inspect_visit(strict: bool = False):
+    threshold = 0.98 if strict else 0.90
+    try:
+        data, hits = visit_lab.recorded_query(
+            memory if reference_mode else learner.load(), threshold
+        )
+    except (
+        ValueError,
+        NotImplementedError,
+        SyntaxError,
+        TypeError,
+        AttributeError,
+    ) as error:
+        return HTMLResponse(visit_lab.error_page(str(error)), status_code=400)
+    return visit_lab.page(data, hits, threshold)
 
 
 @app.get("/fork", response_class=HTMLResponse)
@@ -160,7 +176,7 @@ def compute(request: Request):
         if request.mode != "none" and not request.disconnect:
             if request.mode == "personal":
                 clear_pool(state)
-            common = memory_shard(state)
+            common = memory_shard(state, backend)
         hero = run(
             model,
             world,
@@ -183,7 +199,7 @@ def compute(request: Request):
                 mode="personal"
                 if request.mode == "shared" and not request.disconnect
                 else request.mode,
-                owner="B" if request.mode == "shared" else "A",
+                source_group="B" if request.mode == "shared" else "A",
                 history=history,
                 duration=duration,
                 pose_variant=variant,
@@ -293,7 +309,9 @@ def compute_group(model, world, state, request):
         mode,
         seeds,
         backend,
-        memory_shard(state) if mode != "none" and not request.disconnect else None,
+        memory_shard(state, backend)
+        if mode != "none" and not request.disconnect
+        else None,
         history=history,
         disconnect=request.disconnect,
         progress=lambda done, total: progress.update(done=done, total=total),
@@ -318,7 +336,7 @@ def live(request: Request):
             clear_pool(removed)
         history, backend, seeds = prepare_group(state, request)
         shard = (
-            memory_shard(state)
+            memory_shard(state, backend)
             if request.mode != "none" and not request.disconnect
             else None
         )

@@ -5,7 +5,7 @@ Help a fly recognize a maze opening, then let another fly use what it learned.
 ## Run
 
 ```sh
-git clone https://github.com/qdrant-labs/fly-memory.git
+git clone --depth 1 https://github.com/qdrant-labs/fly-memory.git
 cd fly-memory
 ```
 
@@ -13,41 +13,38 @@ cd fly-memory
 | --- | --- |
 | `py start.py` | `python3 start.py` |
 
+Before the event, add `--prepare` to the start command to download dependencies and check your laptop.
+
 If needed, try `python start.py`. The launcher installs the tools and opens your browser. Leave the terminal running.
 
-Select **No memory**. Follow A2 or A6 and note whether it exits. Keep this group for both builds.
+Select **No memory**. Follow A6 and keep this group for all three experiments. For each check, use the same Python command as setup, for example `py start.py --check personal` on Windows or `python3 start.py --check personal` on macOS and Linux. Save your code before running each check.
 
 ### Personal memory
 
-Open [memory.py](memory.py). Implement the task yourself or paste it into your coding assistant.
+**1. Store and find one visit (7 min).** Open [memory.py](memory.py). Use this prompt or implement the four functions yourself:
 
-```text
-Use the pinned Qdrant Edge Python SDK (qdrant-edge-py==0.8.0, import qdrant_edge). The shard runs locally in this process.
-Edit only remember(shard, point) and recall(shard, vector, scope) in memory.py.
-Upsert the supplied completed observation as-is. Keep the existing decision policy.
-Search the named view vector using cosine similarity of at least 0.90.
-Return up to 10 best hits with payloads and apply the supplied compatibility and owner filter.
-Save the file. Use the same Python command as setup to run start.py --check personal.
-```
+> Connect memory.py to Qdrant Edge using AGENTS.md. Create a local shard for 192-dimensional cosine vectors named view. Store each completed visit as a point with its view vector and observed payload. Search for the ten nearest views using the supplied scope and minimum_score, and return scored hits with their payloads attached. Fill only the four starter functions.
 
-Save and return to the workshop tab. A notice confirms the edit. The current replay stays in place. Select **Personal memory**. Compare the same fly. Open **Replay memory** to see the visit that changed its input.
+Run `start.py --check personal` with Python. In the workshop, open **Inspect A6’s visit**. Compare the two images. Predict what will happen if you raise the minimum score from 0.90 to 0.98, then try it.
+
+### Brain input
+
+**2. Change an input and watch the turn (8 min).** Open [pipeline.py](pipeline.py).
+
+> Connect the retrieved warning to the fly’s sensory input. Implement only sensory_input(warning): return 30 Hz for no warning and 0 Hz for a warning. The brain chooses the turn.
+
+Predict the two rates at A6’s fork. Run `start.py --check signal` with Python. Compare the measured steering and turn for the same opening with memory off and on. In [fly_brain.py](fly_brain.py), follow the rates into `step` and the steering readout into `select`.
+
+Select **Personal memory** and follow A6. Open **Replay memory** to inspect its turn.
 
 ### Shared memory
 
-Open [pipeline.py](pipeline.py). Give a newcomer access to earlier flies’ observations.
+**3. Give each newcomer access to earlier visits (8 min).** Keep the same shard and search.
 
-```text
-Use the pinned Qdrant Edge Python SDK (qdrant-edge-py==0.8.0, import qdrant_edge). The shard runs locally in this process.
-Edit only scope(world, protocol, fly, shared=False) in pipeline.py.
-Require the same world and protocol in both modes. Require the current owner in personal mode.
-Exclude the current owner in shared mode. The shared search uses the published pool of completed A observations.
-Save the file. Use the same Python command as setup to run start.py --check shared.
-```
+> Let the current fly use visits from earlier explorers. Edit only scope in pipeline.py. Keep the world and protocol filters. For personal memory, match `source_fly` to the current fly. For shared memory, match `source_group` to `"A"`, the earlier explorers.
 
-Select **Shared memory**. Follow B4 and open **Test B4’s scope**. Switch from **Personal** to **Shared**. Which earlier visit explains its turn?
+Run `start.py --check shared` with Python. Open **Test B4’s scope** and compare **Personal** with **Shared**. Which side carries a warning? Select **Shared memory**, follow any fly, and inspect its turn. See how many [flies escaped](_maintainer/evaluation-summary.md).
 
 ### Explore the code
 
-[Brain inputs and steering](fly_brain.py) · [View encoder](_internal/maze/vision.py) · [Eight-fly simulation](_internal/maze/cohort.py) · [Local server](_internal/maze/server.py) · [Model credits](_internal/brain/data/NOTICE.md)
-
-[Held-out results](_maintainer/evaluation-summary.md) · [Presenter guide](_maintainer/presenter.md)
+[View encoder](_internal/maze/vision.py) · [Live simulation](_internal/maze/simulation.py) · [Model credits](_internal/brain/data/NOTICE.md) · [Presenter guide](_maintainer/presenter.md)

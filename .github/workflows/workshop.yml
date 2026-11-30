@@ -24,6 +24,7 @@ jobs:
       - run: uv sync --locked --python 3.12
       - run: uv run run.py --preflight
       - run: uv run run.py --check personal --solution
+      - run: uv run run.py --check signal --solution
       - run: uv run run.py --check shared --solution
       - run: uv run pytest
       - run: uv run ruff check

@@ -5,8 +5,6 @@ from html import escape
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from qdrant_edge import Distance, EdgeConfig, EdgeShard, EdgeVectorParams, Point
-
 from . import memory
 from .workshop_world import WorkshopWorld
 
@@ -18,18 +16,13 @@ def fixture():
 def query(backend, shared):
     data = fixture()
     with TemporaryDirectory() as tmp:
-        shard = EdgeShard.create(
-            tmp,
-            EdgeConfig(
-                vectors={"view": EdgeVectorParams(size=192, distance=Distance.Cosine)}
-            ),
-        )
+        shard = backend.create_shard(tmp)
         try:
             for record in data["records"]:
                 backend.remember(
                     shard,
-                    Point(
-                        int(record["id"]), {"view": record["vector"]}, record["payload"]
+                    backend.make_visit(
+                        int(record["id"]), record["vector"], record["payload"]
                     ),
                 )
             return [
@@ -40,7 +33,7 @@ def query(backend, shared):
                         WorkshopWorld.id,
                         owner="B4",
                         protocol=memory.PROTOCOL,
-                        exclude_fly="B4" if shared else None,
+                        shared=shared,
                     )
                 )
                 for v in data["views"]

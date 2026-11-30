@@ -64,22 +64,37 @@ def test_real_shared_shard_and_repeated_runs():
         server.reference_mode = False
 
 
-def test_starter_error_and_recovery():
+def unfinished_memory(monkeypatch, tmp_path):
+    """Exercise starter failures even when attendees have completed their local edits."""
+    from _maintainer.builds import replace_functions
+
+    code = completed_sources()
+    stubs = {
+        name: f'def {name}(*args, **kwargs):\n    raise NotImplementedError("Implement {name}() in memory.py.")\n'
+        for name in ("create_shard", "recall")
+    }
+    (tmp_path / "memory.py").write_text(replace_functions(code["memory"], stubs))
+    (tmp_path / "pipeline.py").write_text(code["pipeline"])
+    monkeypatch.setattr(learner, "ROOT", tmp_path)
+
+
+def test_starter_error_and_recovery(monkeypatch, tmp_path):
+    unfinished_memory(monkeypatch, tmp_path)
     server.reference_mode = False
     with TestClient(server.app) as client:
         assert client.post("/api/run", json={"mode": "none"}).status_code == 200
         response = client.post("/api/run", json={"mode": "personal"})
         assert response.status_code == 500
-        assert "recall() in memory.py" in response.json()["detail"]
+        assert "create_shard() in memory.py" in response.json()["detail"]
         assert client.post("/api/run", json={"mode": "none"}).status_code == 200
 
 
 def test_saved_files_reload_without_restart(tmp_path, monkeypatch):
     monkeypatch.setattr(learner, "ROOT", tmp_path)
-    (tmp_path / "pipeline.py").write_text("def scope(*a, **kw): return 'eligible'\n")
-    source = (
-        "def remember(*a): pass\ndef decide(*a): pass\ndef recall(*a): return VALUE\n"
+    (tmp_path / "pipeline.py").write_text(
+        "def fork_inputs(*warnings): return 30, 30\ndef scope(*a, **kw): return 'eligible'\n"
     )
+    source = "def create_shard(*a): pass\ndef make_visit(*a): pass\ndef remember(*a): pass\ndef decide(*a): pass\ndef recall(*a): return VALUE\n"
     (tmp_path / "memory.py").write_text(source.replace("VALUE", "1"))
     monkeypatch.setattr(server, "ROOT", tmp_path)
     initial_version = server.code_version()
@@ -99,6 +114,7 @@ def test_the_presenter_code_runs_end_to_end(tmp_path, monkeypatch):
     monkeypatch.setattr(learner, "ROOT", tmp_path)
     assert "6/8 hits" in check("shared", reference=False)
     from _internal.maze.checks import check_navigation
+
     assert check_navigation("shared") == "Shared memory passed."
 
 
@@ -152,7 +168,11 @@ def test_group_ownership_and_frozen_shared_pool():
         server.reference_mode = False
 
 
-def test_live_group_matches_complete_runs_and_recovers_from_saved_code_error():
+def test_live_group_matches_complete_runs_and_recovers_from_saved_code_error(
+    monkeypatch,
+    tmp_path,
+):
+    unfinished_memory(monkeypatch, tmp_path)
     import json
 
     server.reference_mode = True
@@ -199,9 +219,21 @@ def test_live_group_matches_complete_runs_and_recovers_from_saved_code_error():
                     assert left["decisions"] == right["decisions"]
             server.reference_mode = False
             failed = client.post("/api/live", json={"mode": "personal", "count": 2})
-            assert '"type":"error"' in failed.text
-            assert "recall() in memory.py" in failed.text
+            assert failed.status_code == 500
+            assert "create_shard() in memory.py" in failed.text
             assert "personal" not in server.attempts[(305, 2)]
+            assert "pool" not in server.attempts[(305, 2)]
+            # A valid shard with unfinished recall fails inside the stream.
+            from _internal.maze import memory as reference
+
+            partial = learner.load()
+            partial.create_shard = reference.create_shard
+            monkeypatch.setattr(learner, "load", lambda: partial)
+            interrupted = client.post(
+                "/api/live", json={"mode": "personal", "count": 2}
+            )
+            assert '"type":"error"' in interrupted.text
+            assert "recall() in memory.py" in interrupted.text
             assert "pool" not in server.attempts[(305, 2)]
             assert server.worker is None
             server.reference_mode = True
@@ -251,3 +283,21 @@ def test_group_writes_follow_all_current_cycle_decisions(monkeypatch):
         ("write", (2, 40)),
     ]
     assert actions[-2:] == [("close", 1), ("close", 2)]
+
+
+def test_participant_builds_one_connection_at_a_time(tmp_path, monkeypatch):
+    from _internal.maze.checks import check
+
+    completed = completed_sources()
+    (tmp_path / "memory.py").write_text(completed["memory"])
+    (tmp_path / "pipeline.py").write_text((learner.ROOT / "pipeline.py").read_text())
+    monkeypatch.setattr(learner, "ROOT", tmp_path)
+    assert "cosine 0.976" in check("personal")
+    with TestClient(server.app) as client:
+        loose = client.get("/visit")
+        strict = client.get("/visit?strict=true")
+        assert loose.status_code == strict.status_code == 200
+        assert "cosine 0.976" in loose.text and "0 matches" in strict.text
+    (tmp_path / "pipeline.py").write_text(completed["pipeline"])
+    assert "turned right" in check("signal")
+    assert "6/8 hits" in check("shared")

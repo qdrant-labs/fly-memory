@@ -1,1 +1,0 @@
-"""Facilitator reference implementations."""

@@ -10,7 +10,6 @@ from tempfile import TemporaryDirectory
 from time import perf_counter_ns
 
 import numpy as np
-from qdrant_edge import Distance, EdgeConfig, EdgeShard, EdgeVectorParams, Point
 
 from fly_brain import FlyBrain
 
@@ -45,6 +44,7 @@ def steps(
     owner=None,
     publish=True,
     writes=None,
+    source_group=None,
 ):
     if mode not in {"none", "personal", "shared"}:
         raise ValueError("Unknown memory mode")
@@ -57,7 +57,8 @@ def steps(
         "reverse_choice",
     }:
         raise ValueError("Unknown control")
-    owner = owner or ("B" if mode == "shared" else "A")
+    source_group = source_group or ("B" if mode == "shared" else "A")
+    owner = owner or source_group
     session = f"{owner}:{mode}:{seed}:{control}:{pose_variant}"
     kernel.drop(session)
     brain = FlyBrain(kernel, session, seed)
@@ -100,14 +101,7 @@ def steps(
             temporary = stack.enter_context(TemporaryDirectory(prefix="maze-gate-"))
             location = Path(temporary) / "memory"
             location.mkdir()
-            shard = EdgeShard.create(
-                str(location),
-                EdgeConfig(
-                    vectors={
-                        "view": EdgeVectorParams(size=192, distance=Distance.Cosine)
-                    }
-                ),
-            )
+            shard = active_memory.create_shard(location)
             stack.callback(shard.close)
         if mode != "none":
             for episode in history:
@@ -189,7 +183,7 @@ def steps(
                             shard,
                             vector,
                             world.id,
-                            exclude_fly=owner if mode == "shared" else None,
+                            shared=mode == "shared",
                             protocol=protocol,
                             owner=owner,
                         )
@@ -231,6 +225,13 @@ def steps(
                         break
                     if all(excluded[i] for i in candidates):
                         excluded = [False] * len(openings)
+                    left_option, right_option = candidates
+                    left_warning = (
+                        results[left_option][1] if excluded[left_option] else None
+                    )
+                    right_warning = (
+                        results[right_option][1] if excluded[right_option] else None
+                    )
                     choice = {
                         "capture_time": now,
                         "ticks": 0,
@@ -248,9 +249,7 @@ def steps(
                         "cameras": cameras,
                         "incoming": incoming,
                         "all_excluded": all_excluded,
-                        "rates": tuple(
-                            0.0 if excluded[i] else 30.0 for i in candidates
-                        ),
+                        "rates": active_memory.fork_inputs(left_warning, right_warning),
                     }
                     pick = None
                 all_excluded_count += all_excluded
@@ -472,6 +471,7 @@ def steps(
                 payload = {
                     "outcome": completed,
                     "source_fly": owner,
+                    "source_group": source_group,
                     "world": world.id,
                     "protocol": protocol,
                     "captured_at_ms": offset + pending["ms"],
@@ -481,7 +481,7 @@ def steps(
                     "trial": session,
                 }
                 episode = Episode(
-                    Point(identifier, {"view": pending["vector"]}, payload),
+                    active_memory.make_visit(identifier, pending["vector"], payload),
                     pending["image"],
                 )
                 episodes.append(episode)

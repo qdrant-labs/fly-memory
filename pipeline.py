@@ -1,6 +1,18 @@
-"""BUILD 2. Let a newcomer retrieve another fly's observed experience."""
+"""Experiments 2 and 3: supply sensory input and choose eligible visits."""
 
 from qdrant_edge import FieldCondition, Filter, MatchValue
+
+
+def sensory_input(warning):
+    """A selected warning suppresses this opening. Otherwise supply 30 Hz."""
+    raise NotImplementedError("Implement sensory_input() in pipeline.py.")
+
+
+def fork_inputs(left_warning, right_warning):
+    """Map the left and right openings to the corresponding input channels."""
+    left_hz = sensory_input(left_warning)
+    right_hz = sensory_input(right_warning)
+    return left_hz, right_hz
 
 
 def scope(world, protocol, fly, shared=False):
@@ -9,6 +21,6 @@ def scope(world, protocol, fly, shared=False):
         FieldCondition("world", match=MatchValue(world)),
         FieldCondition("protocol", match=MatchValue(protocol)),
     ]
-    # TODO: In shared mode, exclude this fly instead of selecting it.
+    # TODO: For shared memory, match source_group="A". For personal memory, match source_fly.
     must.append(FieldCondition("source_fly", match=MatchValue(fly)))
     return Filter(must=must)

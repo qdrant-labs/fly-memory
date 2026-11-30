@@ -61,7 +61,13 @@ def trials(kernel, world, seed, controls=False):
     history = personal["episodes"]
     shared = run(kernel, world, mode="shared", history=history, **settings)
     private = run(
-        kernel, world, mode="personal", owner="B", history=history, **settings
+        kernel,
+        world,
+        mode="personal",
+        owner="B",
+        source_group="B",
+        history=history,
+        **settings,
     )
     results = {
         "none": none,

@@ -19,13 +19,26 @@ def read_module(name):
 def load():
     memory, pipeline = read_module("memory"), read_module("pipeline")
 
-    def recall(shard, vector, world, exclude_fly=None, protocol=None, owner="A"):
+    def recall(
+        shard,
+        vector,
+        world,
+        shared=False,
+        protocol=None,
+        owner="A",
+        minimum_score=None,
+    ):
         if vector is None:
             return []
-        scope = pipeline.scope(world, protocol, owner, shared=exclude_fly is not None)
-        return memory.recall(shard, vector, scope)
+        scope = pipeline.scope(world, protocol, owner, shared=shared)
+        if minimum_score is None:
+            return memory.recall(shard, vector, scope)
+        return memory.recall(shard, vector, scope, minimum_score)
 
     return SimpleNamespace(
+        create_shard=memory.create_shard,
+        make_visit=memory.make_visit,
+        fork_inputs=pipeline.fork_inputs,
         remember=memory.remember,
         recall=recall,
         decide=memory.decide,

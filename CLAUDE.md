@@ -6,14 +6,14 @@ Read [AGENTS.md](AGENTS.md) for the pinned Qdrant Edge SDK and build instruction
 
 This is a 60-minute conference workshop for AI builders, including retrieval beginners. Teach retrieval through a fun worked example. Prioritize intuitive visuals, visible evidence, and transfer to other workloads. Keep Qdrant branding accurate and avoid sales language.
 
-The flow is: context, no-memory demo, retrieval lesson, personal-memory build, personal demo, shared-memory lesson, shared-memory build, shared demo, and conclusion. Attendees clone the repository and implement both builds alongside the presenter. The 27 Google Slides use minimal text, diagrams, and detailed notes. Use the same fly views throughout the concepts. Keep the visuals simple while teaching the technical mechanisms. The demos teach behavior; the slides teach how retrieval works and which design choices matter. Use short formulas, signatures, field names, and predicates when they explain the mechanism. Keep full executable functions in speaker notes and the editor. Repeat a visual when it explains a new step or a useful comparison. The conclusion maps the design choices to other systems.
+The flow is: context, no-memory demo, retrieval lesson, personal-memory build, personal demo, shared-memory lesson, shared-memory build, shared demo, and conclusion. Attendees clone the repository and implement three experiments alongside the presenter. The 27 Google Slides use minimal text, diagrams, and detailed notes. Use the same fly views throughout the concepts. Keep the visuals simple while teaching the technical mechanisms. The demos teach behavior; the slides teach how retrieval works and which design choices matter. Use short formulas, signatures, field names, and predicates when they explain the mechanism. Keep full executable functions in speaker notes and the editor. Repeat a visual when it explains a new step or a useful comparison. The conclusion maps the design choices to other systems.
 
 ## Edit surfaces
 
 | File | Role |
 | --- | --- |
-| `memory.py` | Build one: implement `remember` and `recall`. Keep the reference demo consumer. |
-| `pipeline.py` | Build two: change `scope` so newcomers can retrieve another fly's observations. |
+| `memory.py` | Build one: implement shard creation, point construction, storage, and search. Keep the reference demo consumer. |
+| `pipeline.py` | Build two: convert a selected warning to a sensory rate. Build three: change scope for newcomers. |
 | `fly_brain.py` | Explain the real sensory adapter and neural readout. Attendees need not edit it. |
 
 The starter TODOs are intentional. `--solution` runs the completed reference without changing these files. The explorer shows active source and presenter files. It hides archives, generated files, and local tools.
@@ -42,6 +42,7 @@ Start with [the presenter guide](_maintainer/presenter.md) for timing, exact bui
 uv run run.py                         # Workshop starter code; http://127.0.0.1:8766
 uv run run.py --solution              # Completed rehearsal code
 uv run run.py --check personal        # Check the saved first build
+uv run run.py --check signal          # Compare measured brain inputs and turns
 uv run run.py --check shared          # Check the saved second build
 uv run pytest
 uv run ruff check
