@@ -14,6 +14,6 @@ The project gallery shows related fly-connectome projects. They use different da
 Sources were inspected on November 9, 2026. The screenshots illustrate the projects; they do not establish biological fidelity or reproduce their experiments. Project names and images retain their creators' rights. NeuroCraft Fly software uses MIT; Minecraft assets retain their separate terms. See each linked project for its notices.
 
 
-`repository-qr.png` encodes https://github.com/Dylancouzon/fly-memory . Generated locally with the qrcode package. The opening and closing slides use the same repository destination.
+`repository-qr.png` encodes https://github.com/qdrant-labs/fly-memory/tree/workshop . Generated locally with the qrcode package. The opening and closing slides use the same repository destination.
 
 The native deck reuses the cover landscape and two astronaut illustrations from [Building AI Memory Four Decisions](https://docs.google.com/presentation/d/14-aggLd8D7EzPR3wFmNQEea5eCngFTY7HcABUcEs8ds/edit). The illustrations appear on the personal-memory build and closing slide. The reference deck supplies the artwork.
