@@ -4,7 +4,14 @@ Give a simulated fly a memory on your laptop. First, help it recognize an entran
 
 ## Run
 
-Unzip the workshop if needed. Open the folder in your IDE. Run one command in its terminal.
+Clone the workshop and open the folder in your IDE.
+
+```sh
+git clone https://github.com/qdrant-labs/fly-memory.git
+cd fly-memory
+```
+
+Run the command for your system:
 
 | Windows | macOS or Linux |
 | --- | --- |
@@ -14,19 +21,24 @@ If your terminal cannot find that command, try `python start.py`.
 
 The launcher downloads uv if needed, sets up the workshop, and opens your browser. Leave the terminal open. Try this once before the event.
 
-**Slow laptop or no internet?** Double-click **Start here.html** in the folder. Choose **Explore the maze** or **Play the score challenge**. Both use recorded runs. Use the live workshop to test your own code.
+If you cannot run the workshop, follow the presenter’s demo.
 
 ## Build
 
-Can a fly that times out still teach another fly something useful? Work with a neighbor, or follow both flies on your laptop. One of you follows **A2**, the other **A6**. Start **No memory** and record whether your fly exits. Use the opening group throughout.
+Can a fly that times out still teach another fly something useful? Work with a neighbor, or follow both flies on your laptop. One of you follows **A2**, the other **A6**. Start **No memory** and record whether your fly exits. Use the opening group throughout. Each fork stays on screen for three seconds. Select **Pause** to explain it, then **Resume**.
 
 Use each task as a checklist, or copy it into your coding assistant with the workshop folder open. Make the predictions and inspect the replay yourself. Review any edits the assistant makes before launching your build.
+
+### What is the query?
+
+Pair up. A traveler describes a trip, a developer describes a missing function, and a robot sees a scene. For each, name one earlier item that would help. Now try the fly: what can it see before a turn, and what would it need to learn from an earlier visit?
 
 ### Personal memory
 
 Predict whether an entrance from a different maze can qualify if it looks identical.
 
 ```text
+Use the pinned Qdrant Edge Python SDK (qdrant-edge-py==0.8.0, import qdrant_edge). The shard runs locally in this process.
 Edit only remember(shard, point) and recall(shard, vector, scope) in memory.py.
 Upsert the supplied completed observation as-is. Keep the existing decision policy.
 Search the named view vector using cosine similarity of at least 0.90.
@@ -41,17 +53,32 @@ Select **Personal memory** and follow the same fly. Click **Replay memory** and 
 At B4’s first fork, the best left-view match scores 0.9985 and says `returned`. The best right-view match scores 1.0000 and says `open`. Predict which input changes.
 
 ```text
+Use the pinned Qdrant Edge Python SDK (qdrant-edge-py==0.8.0, import qdrant_edge). The shard runs locally in this process.
 Edit only scope(world, protocol, fly, shared=False) in pipeline.py.
 Require the same world and protocol in both modes. Require the current owner in personal mode.
 Exclude the current owner in shared mode. The shared search uses the published pool of completed A observations.
 Save the file. Use the same Python command as setup to run start.py --check shared.
 ```
 
-Open **Test B4’s scope** in the live Personal or Shared view. Switch between **Personal** and **Shared**. Both queries reuse B4's original captures. Read one donor, outcome, and score for each opening. Predict which input should change.
+**Why didn’t B4 remember A2’s warning?** Open **Test B4’s scope** and select **Personal**. Both lists are empty. Before editing code, predict which check explains the missing record.
+
+1. **Stored?** Did A2 finish the traversal and observe an outcome? Find its completed visit when you switch to **Shared**.
+2. **Eligible?** Compare the two result counts before and after switching scope. The pictures, score threshold, and limit stayed fixed. Which rule kept A2 out?
+3. **Ranked high enough?** Read the score of the first left-hand match. In the personal-build slide example, explain why record 105 missed the threshold and why record 103 missed the top two.
+4. **Used?** Read the first right-hand match. Predict whether its 1.0000 score should change an input. Test that prediction with **Apply my policy** after build three.
+
+Tell your partner which check explains B4’s empty list and which explains the unchanged right input.
 
 ### Build three: write the decision rule
 
 In `memory.py`, implement `race_policy(hits)`. Each hit has a cosine score and an observed outcome. Return an actual retrieved warning to suppress this opening. Return `None` to leave the sensory input active.
+
+```text
+Use the pinned Qdrant Edge Python SDK (qdrant-edge-py==0.8.0, import qdrant_edge). The shard runs locally in this process.
+Edit only race_policy(hits) in memory.py. Read hit.score and hit.payload["outcome"].
+Return a retrieved warning or None. Keep the existing retrieval functions and decide() unchanged.
+Use the same Python command as setup to run start.py --check policy.
+```
 
 1. Predict the result for an empty list, an open route, and one clear warning.
 2. Decide what to do when a similar open route contradicts the warning. Choose how much evidence your rule needs.
@@ -66,13 +93,13 @@ For the reference fly, select **Shared memory**, choose **B4**, then **Replay me
 1. Select **Score challenge**. Run **Baseline**: the flies search, and both inputs stay active.
 2. Select **My saved race_policy**. Run the same eight practice flies with the same three memories. Inspect **What changed at the fork?**
 3. Revise one rule and save. Predict whether it helps. Repeat practice, then submit your saved policy for the final eight.
-4. Report exits, total time, and one decision you can explain. **Extension** lets you explore retention separately. Offline participants can compare recorded strategies and explain a matched fork. Running a custom Python policy requires live mode.
+4. Report exits, total time, and one decision you can explain. **Extension** lets you explore retention separately.
 
 Most exits wins. Total simulated time breaks ties, with each timeout costing 65 seconds. A qualifying run has zero collisions and zero false exclusions. A false exclusion means a warning suppressed an open route.
 
 ### Take it back to your agent
 
-With a partner, design a release test for an agent you use. Write four lines:
+Finish this sentence: “My agent should retrieve ___ when it sees ___. I’ll know that helped if ___.” Ask your partner for one similar result that would be wrong to use. Use these questions to sharpen your test:
 
 1. What request should your agent handle better? How does it handle that request today?
 2. Which earlier observation could help? Name one similar record the caller must never receive.

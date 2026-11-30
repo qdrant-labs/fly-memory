@@ -96,11 +96,6 @@ def index():
     return FileResponse(STATIC / "index.html")
 
 
-@app.get("/replay")
-def recorded_maze():
-    return FileResponse(ROOT / "_maintainer/fly-memory-offline.html")
-
-
 @app.get("/fork", response_class=HTMLResponse)
 def frozen_fork(shared: bool = False, apply_policy: bool = False):
     try:

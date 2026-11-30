@@ -4,127 +4,183 @@
     "kind": "cover",
     "title": "Give a fly\na memory",
     "timing": "0–1",
-    "notes": "Open with a show of hands. Your coding agent worked on a failing test for ten minutes and never fixed it. Would you keep anything from that run? Hold the answer until the newcomer’s first fork. Workshop files: https://github.com/qdrant-labs/fly-memory",
+    "notes": "Show the repository QR. Ask the room to keep one agent they build in mind. The fly will give us a way to test when that agent should use memory.\n\nhttps://github.com/qdrant-labs/fly-memory",
     "number": 1
+  },
+  {
+    "id": "nyc_three_searches",
+    "title": "How search learned to rank",
+    "timing": "1–6",
+    "notes": "Start with the library question: which documents could answer this request? An inverted index lists documents under each term. An exact match can find the right manual from a part number. It can also miss a page that calls a night train a sleeper.\n\nIn their 1975 paper, Salton, Wong, and Yang described documents as vectors. Imagine one dimension for rail and another for hotel. A document can have weight on both. Compare its direction with the query vector to rank partial matches. These coordinates represented indexed terms. In 1998, Google’s prototype also used the links between pages as evidence of importance. Ask which signal helps when many pages contain the same phrase.\n\nSources: https://doi.org/10.1145/361219.361220 and https://research.google/pubs/the-anatomy-of-a-large-scale-hypertextual-web-search-engine/\n\nAsk whether “sleeper service” should answer “overnight train.” A model trained on relevant query and passage pairs can place them close together. Dense Passage Retrieval demonstrated this for open-domain question answering in 2020. A model can also bring the wrong senses of a word together. Keep an exact lookup for identifiers.\n\nThree advances played different roles. Learned encoders improved what distance could mean. Approximate indexes such as HNSW, described in 2016, made it practical to explore a neighborhood instead of scoring every vector. Searching fewer candidates can miss a useful neighbor. In 2020, retrieval-augmented generation paired retrieved passages with a generator. This gave builders another reason to index their own material. A passage can change without retraining the generator. Ask which part you would change for a stale source, a bad match, or a slow search.\n\nSources: https://arxiv.org/abs/1603.09320 · https://aclanthology.org/2020.emnlp-main.550/ · https://arxiv.org/abs/2005.11401",
+    "kind": "concept",
+    "number": 2
+  },
+  {
+    "id": "nyc_travel",
+    "title": "You type “pens” on Amazon",
+    "timing": "6–9",
+    "notes": "Start at the search bar. The shopper types pens. Before Amazon can order a results page, it needs a set of products that might satisfy that request. Point to the Prime filter. Ask whether matching the word pens tells us if a product qualifies for Prime. The catalog supplies that separate fact. Now ask which eligible pen belongs first. Matching, eligibility, and ranking answer different questions. The screen illustrates the distinction without assuming a specific Amazon ranking model.\n\nScreenshot: Figure 10a, page 40, https://assets.aboutamazon.com/4a/2b/a1156c7d44d595f82122c576fe2c/complaint-1.pdf · Product search research: https://www.amazon.science/publications/semantic-product-search",
+    "kind": "concept",
+    "number": 3
+  },
+  {
+    "id": "nyc_code",
+    "title": "You swipe to the next Reel",
+    "timing": "9–11",
+    "notes": "Ask what Instagram can use when the viewer never enters a search term. Reels the viewer liked, saved, or shared give the system clues about their interests. Instagram finds candidate videos and ranks them by predicted interest. The next video comes from that ranked selection. Ask what happens if a great video never makes the candidate set. Even a perfect ranker cannot put it first. These two screenshots show real Reels from Instagram’s App Store listing. Use them to illustrate the swipe, without implying these videos appeared in sequence for one viewer.\n\nSources: https://about.instagram.com/blog/announcements/instagram-ranking-explained · https://apps.apple.com/us/app/instagram/id389801252",
+    "kind": "concept",
+    "number": 4
+  },
+  {
+    "id": "nyc_robot",
+    "title": "Can a robot remember where to go?",
+    "timing": "11–14",
+    "notes": "NVIDIA demonstrated ReMEmbR on a physical Nova Carter robot. During a tour it recorded observations with time and position. Later, a visitor could ask where to get a snack. The system could retrieve an earlier observation, use its location as a navigation goal, and let the navigation system drive there. Ask what breaks if the snack station moved. A visually accurate memory can still lead to the wrong place. The fly faces the same problem if a maze changes. This is a real-robot research demonstration. Image and demo: https://developer.nvidia.com/blog/using-generative-ai-to-enable-robots-to-reason-and-act-with-remembr/",
+    "kind": "concept",
+    "number": 5
+  },
+  {
+    "id": "nyc_everywhere",
+    "title": "Retrieval is everywhere",
+    "timing": "14–16",
+    "notes": "Ask everyone to choose one image and name what the system receives and what it returns. In Shazam a sound snippet identifies a recording. In Maps a location and request can surface a nearby business. Instagram can use past activity to suggest a Reel. Amazon finds products. Code search returns a function. A robot recalls a location. Which example needs no typed query? Which could return a convincing but unusable match? Carry one answer into the maze. The fly sees an opening and needs a completed visit it can use.\n\nVisual sources: https://apps.apple.com/us/app/shazam-find-music-concerts/id284993459 · https://apps.apple.com/us/app/google-maps/id585027354 · https://engineering.fb.com/2020/12/10/web/how-instagram-suggests-new-content/ · https://assets.aboutamazon.com/4a/2b/a1156c7d44d595f82122c576fe2c/complaint-1.pdf · https://code-search.qdrant.tech/ · https://developer.nvidia.com/blog/using-generative-ai-to-enable-robots-to-reason-and-act-with-remembr/",
+    "kind": "concept",
+    "number": 6
+  },
+  {
+    "id": "nyc_live_baseline",
+    "kind": "demo",
+    "title": "Live demo: No memory",
+    "timing": "16–18",
+    "notes": "Switch from the slides to the workshop browser tab. Select No memory and press R. One partner follows A2 and the other follows A6. Record exit or timeout. Keep this group for the personal-memory comparison. Return to the slides at “Where does Qdrant fit?”",
+    "number": 7
+  },
+  {
+    "id": "nyc_qdrant_role",
+    "kind": "concept",
+    "title": "Where does Qdrant fit?",
+    "number": 8,
+    "timing": "18–19",
+    "notes": "Follow the left opening across the slide. Our encoder turns the capture into a vector. Qdrant Edge is the vector search engine running on this laptop. It ranks eligible earlier visits and returns their scores and saved outcomes. Our policy reads A2’s outcome and reduces the left input. The brain still chooses the turn.\n\nFor an exact error code, start with exact lookup. For descriptions that use different words, try similarity search. For a repository, version, or access boundary, use a filter."
   },
   {
     "id": "flydeck_10",
     "kind": "brain",
-    "title": "Who steers the fly?",
-    "timing": "1–3",
-    "notes": "Pair neighbors or let solo attendees switch flies. Assign one partner A2 and the other A6. Record exit or timeout for No memory. Keep the opening seeds throughout.\n\nRun No memory. Follow A6 with the whole group visible. Point to one fork. The application supplies what the fly sees and its forward motion. The fixed brain selects the opening and controls the turn. Ask what A6 could know at the entrance and what it only discovers after taking that opening.\n\nReference\n\nThe fixed network uses FlyWire v783: 138,639 neurons and 15,091,983 connections. A leaky integrate-and-fire neuron integrates current, leaks toward rest, and emits a spike at a threshold. The display uses real anatomical positions and computed spike IDs.\n\nAt each confirmed fork, the engineered sensor maps the two non-incoming visible options onto left and right LC10a visual-input cells. The more counterclockwise option maps left. Both channels receive 30 Hz for 200 ms. Forward movement pauses while neural yaw continues. The final calibrated descending-neuron rate difference selects the option by its sign. Six cells per side contribute to that readout. Zero repeats the window, up to five windows. Continued zero ends the attempt without an application tie-break.\n\nA retrieved adverse observation suppresses the corresponding channel. The brain then receives different input, selects an opening, and controls its physical turn through the existing bearing adapter. The application engineers the option mapping, local sensing, and forward movement. Neural wiring stays fixed. This is an engineered interface around a connectome model. It does not establish biological planning.",
-    "number": 2
+    "title": "Inside a fruit fly brain",
+    "timing": "19–20",
+    "notes": "FlyWire reconstructed the brain of one adult female fruit fly from electron microscope images. Researchers traced neurons through successive slices and identified the synapses where one cell contacts another. Together those connections form a wiring diagram called a connectome.\n\nThe workshop loads 138,639 neurons from FlyWire v783. The picture uses anatomical positions. The flashes show activity computed by the model. Each simulated neuron accumulates input from connected cells. That input fades with time. If its voltage crosses a threshold, the neuron emits a spike that influences other cells.\n\nAll eight flies use the same wiring and have independent activity. At a fork, memory can change the signal entering one side. The network still produces the response. Earlier visits live outside the brain in Qdrant. That lets us test what changes when a fixed agent gains access to experience.\n\nSources: Dorkenwald et al., Nature (2024), https://doi.org/10.1038/s41586-024-07558-y · Shiu et al., Nature (2024), https://doi.org/10.1038/s41586-024-07763-9 · Workshop implementation: _internal/brain/data/NOTICE.md.",
+    "number": 9
   },
   {
     "id": "flydeck_12",
     "kind": "write",
     "title": "When does A6 know?",
-    "timing": "3–4",
-    "notes": "Trace the captured entrance to the START crossing. The two times belong to the same observed traversal. Ask attendees to point to the first instant they could truthfully write returned. The simulation publishes completed observations after all decisions in the current cycle.\n\nReference\n\nFollow A6 through the three stages. It captures the entrance, completes a traversal, then stores the observation. The center drawing uses A6's measured path from its initial capture to the completed START return. It is a view of the recorded path for teaching, not a route supplied to the controller.\n\nA6 captured this view at 4160 ms and completed the return at 19440 ms in the observation clock. The record becomes searchable after completion. The image and its hash stay attached to that outcome. A recalled guess never becomes a direct observation.\n\nThe detector uses returned for a START crossing, dead_end for a terminal wall, and open for another opening or the exit. Open records can expose a conflict; they do not certify a complete route to the exit. The consumer treats returned and dead_end as adverse evidence and abstains when the best conflicting outcomes have closely scored views. Agreeing duplicates do not cause an abstention.",
-    "number": 3
+    "timing": "20–21",
+    "notes": "Pause when A6 sees the entrance. Ask: “Could we save a picture now? Could we already say where this route leads?” Follow A6 until it crosses START again. Now we can attach “returned to START” to the earlier picture.\n\nA coding agent can save the error immediately. It can mark a fix as successful only after the test passes. An open route likewise means the fly reached another opening or the exit.",
+    "number": 10
   },
   {
     "id": "flydeck_11",
     "kind": "point",
     "title": "What goes into memory?",
-    "timing": "4–5",
-    "notes": "The vector lets us find a similar entrance. The payload tells us who saw it, when, and what happened. Ask which side should contain returned. Encoding the answer would leak an outcome the fly cannot see at query time.\n\nReference\n\nPoint to the vector and payload as two different jobs. The vector represents the captured entrance view and lets us search by appearance. The payload tells us who observed the traversal and what happened. The outcome is not encoded into the vector.\n\nA Qdrant point has an ID, vector, and payload. The example comes from A6's completed return to START. The payload includes source_fly, outcome, world, protocol, captured_at_ms, observed_at_ms, trial, camera_bearing, and the snapshot hash. Returned means a START crossing, rather than a terminal wall.\n\nThe application preserves the immutable captured image and verifies its content hash before display. The bars show 24 sampled components of the actual stored vector, with their vertical scale enlarged. Coordinates and evaluation route labels do not enter the vector or decision policy.",
-    "number": 4
+    "timing": "21–22",
+    "notes": "Qdrant stores one record for this visit. The vector is a list of numbers describing the picture. We use it to find entrances that look similar. The payload holds details we want back, including which fly saw the entrance and what happened next.\n\nAsk: “Where would you store the outcome?” At a new entrance, the fly can see what it looks like. It still has to discover where it leads.\n\nFor a support assistant, search by the customer’s symptoms. Store the product version and the verified resolution alongside them. At search time, the customer can describe the symptoms before anyone knows the fix.",
+    "number": 11
   },
   {
     "id": "flydeck_13",
     "kind": "personal",
     "title": "Build one · Personal memory",
-    "timing": "5–8",
-    "notes": "Before anyone submits the README personal-memory task, predict whether an identical view from a different maze can qualify. Take a show of hands. Send the complete brief to the coding assistant or implement both functions in the editor. While the agent works, follow the record through the next three slides. Review its diff together. Attendees own the prediction, check, and explanation.\n\ndef remember(shard, point):\n    \"\"\"Add the supplied observation to Qdrant.\"\"\"\n    shard.update(UpdateOperation.upsert_points([point]))\n\ndef recall(shard, vector, scope):\n    \"\"\"Search the view vector. Apply the supplied eligibility filter.\"\"\"\n    return shard.query(QueryRequest(\n        query=Query.Nearest(vector, using=\"view\"),\n        limit=10,\n        score_threshold=MIN_SCORE,\n        filter=scope,\n        with_payload=True,\n    ))",
-    "number": 5
+    "timing": "22–24",
+    "notes": "Ask: “Two entrances look identical but belong to different mazes. Should the fly use the other memory?” Take a vote.\n\nOpen memory.py. Build remember to save a completed visit and recall to search earlier visits. Use the README prompt or write both functions yourself. Keep the maze and owner filters in the query.\n\nPresenter code reference\n\ndef remember(shard, point):\n    \"\"\"Add the supplied observation to Qdrant.\"\"\"\n    shard.update(UpdateOperation.upsert_points([point]))\n\ndef recall(shard, vector, scope):\n    \"\"\"Search the view vector. Apply the supplied eligibility filter.\"\"\"\n    return shard.query(QueryRequest(\n        query=Query.Nearest(vector, using=\"view\"),\n        limit=10,\n        score_threshold=MIN_SCORE,\n        filter=scope,\n        with_payload=True,\n    ))",
+    "number": 12
   },
   {
     "id": "flydeck_05",
     "kind": "encoder",
     "title": "What makes two views similar?",
-    "timing": "8–10",
-    "notes": "Ask attendees to find a landmark visible on both visits. The camera moved, so the pixels differ. The encoder masks the floor and walls and summarizes landmark colors in each image column. Both captures use the same encoder. Each bar shows the same numbered component in both rows. The patterns resemble each other because the lateral landmark colors are similar. The bars show 24 evenly spaced components on one scale. Cosine on the next slide uses all 192 normalized values. The measured similarity is 0.97553. The stored outcome stays in the payload. A general text embedding can represent similarity in meaning. This fly descriptor represents appearance.\n\nThe thumbnails use the same orientation as the overhead maze. Left and right name the options relative to the fly when it reached the fork. The encoder uses the original capture pixels.",
-    "number": 6
+    "timing": "24–26",
+    "notes": "Point to a colored landmark that appears in both pictures. The camera moved, so the pixels differ. Our encoder turns each picture into the same 192 measurements of landmark color and position. Each pair of bars shows one measurement from the two visits. Similar patterns give the search something to match.\n\nThe encoder defines what “similar” means. Here it compares appearance. A text embedding can match descriptions that use different words. For an exact error code, try an exact lookup first.",
+    "number": 13
   },
   {
     "id": "flydeck_04",
     "kind": "search",
     "title": "How close is close enough?",
-    "timing": "10–12",
-    "notes": "Compare the two captured entrances. Cosine compares the directions of their encoded vectors. The threshold of 0.90 rejects weaker matches. The limit returns up to 10 qualifying results. The observed 0.976 describes similarity between two views.\n\nReference\n\nThe read path returns a bounded candidate set. Cosine divides the dot product by the product of the vector lengths. For unit-normalized vectors, cosine equals the dot product. Our descriptor normalizes its vectors.\n\nThe actual request uses Query.Nearest on the named view vector, limit 10, score_threshold 0.90, a payload filter, and with_payload=True. The limit is an upper bound, not a guarantee that 10 records return. A6's example returns one record, with cosine 0.9755296111106873, shown rounded to 0.976.\n\nThe threshold rejects weaker representation matches. The limit bounds the evidence available to the consumer. Higher limits can add repeated or conflicting records; stricter thresholds can discard useful evidence. Choose both using measured retrieval and consumer outcomes rather than treating the workshop values as defaults.",
-    "number": 7
+    "timing": "26–28",
+    "notes": "Cosine similarity compares the directions of two vectors. Here, a score of 0.976 means the entrances look very similar. We still need the earlier fly’s outcome to decide what to do.\n\nWe accept scores of 0.90 or higher and ask for up to ten matches. Ask: “If only three qualify, how many come back?”\n\nThe threshold sets how similar a match must be. The limit caps how many you inspect. Raise the threshold and you may miss a useful visit. Raise the limit and you may find a conflicting report. Test both on your own queries.",
+    "number": 14
   },
   {
     "id": "flydeck_09",
     "kind": "eligibility",
-    "title": "Which two records come back?",
-    "timing": "12–15",
-    "notes": "Ask which two records the fly will receive. This teaching example uses a limit of two so the entire result fits on screen. The live build uses ten. All five scores illustrate similarity to the same query view. Scope includes compatible world, protocol, and owner. Record 102 belongs to another maze. Record 105 falls below 0.90. Record 103 qualifies, but two eligible views are closer. Records 104 and 101 return in descending cosine order with their saved outcomes. A returned observation can report an open path or a START crossing. The consumer interprets that payload after retrieval. Have attendees find the scope, threshold, limit, named vector, and payload request in their own diff. Save memory.py, run uv run run.py --check personal, then start Personal memory.",
-    "number": 8
+    "title": "Why did three records disappear?",
+    "timing": "28–30",
+    "notes": "Ask which eligible records survive. Read the rows in order of the checks: 102 belongs to another maze even though it scores 0.99. Row 105 scores 0.85, below the 0.90 threshold. Row 103 passes both checks at 0.92, but 104 and 101 rank higher. Raising the limit to three brings back only 103. Ask which change would restore 105. This example requests two hits; the workshop code requests ten.",
+    "number": 15
   },
   {
     "id": "flydeck_03",
     "kind": "retrieval",
     "title": "Why did A6 turn?",
-    "timing": "15–17",
-    "notes": "Compare the same two flies in Personal memory. A2 went from an exit at 53.84 s to a timeout. A6 went from a timeout to an exit at 53.86 s. Ask whether the room would publish a completed observation from A2. Vote before moving on. Replay A6 to inspect how retrieval changed one decision.",
-    "number": 9
+    "timing": "30–32",
+    "notes": "Return to A2 and A6. With personal memory, A2 goes from an exit to a timeout. A6 goes from a timeout to an exit. Replay A6 and find the earlier visit that changed its input.\n\nAsk: “Would you let another fly use a visit from A2, even though A2 timed out?” Have pairs commit before showing B4.",
+    "number": 16
   },
   {
     "id": "flydeck_15",
     "kind": "shared_build",
     "title": "Build two · Shared memory",
-    "timing": "17–22",
-    "notes": "Each opening has its own view vector. The fly can recognize one route independently of what the other opening looks like. Follow B4 across the maze. At fork one, click Replay memory. Read the two reports on the maze aloud and ask which opening the fly will take. Click Reveal the turn. The left input changed. Pause at the first memory again with Replay memory. Click Next fork twice and repeat at fork three (16.10 s): A3’s earlier dead end now suppresses the right input. Use Inspect evidence for scores and Replay earlier visit for the donor’s path. Let other pairs repeat the prediction with any fly.\n\ndef scope(world, protocol, fly, shared=False):\n    \"\"\"Use compatible observations from the current memory scope.\"\"\"\n    must = [\n        FieldCondition(\"world\", match=MatchValue(world)),\n        FieldCondition(\"protocol\", match=MatchValue(protocol)),\n    ]\n    source = FieldCondition(\"source_fly\", match=MatchValue(fly))\n    if shared:\n        return Filter(must=must, must_not=[source])\n    return Filter(must=[*must, source])\n\nOpen Test B4’s scope after the shared check passes.",
-    "number": 10
+    "timing": "32–34",
+    "notes": "Open pipeline.py. A newcomer called B4 has no visits of its own. Change scope so B4 can search completed visits from other flies. Keep the same maze and recording rules. Run the shared check.\n\nOpen Test B4’s scope. Leave the fly at the same fork while you change whose memories it can read.\n\nPresenter code reference\n\ndef scope(world, protocol, fly, shared=False):\n    \"\"\"Use compatible observations from the current memory scope.\"\"\"\n    must = [\n        FieldCondition(\"world\", match=MatchValue(world)),\n        FieldCondition(\"protocol\", match=MatchValue(protocol)),\n    ]\n    source = FieldCondition(\"source_fly\", match=MatchValue(fly))\n    if shared:\n        return Filter(must=must, must_not=[source])\n    return Filter(must=[*must, source])",
+    "number": 17
   },
   {
     "id": "flydeck_16",
     "kind": "sharing",
     "title": "Which input changes at B4’s first fork?",
-    "timing": "22–25",
-    "notes": "B4 has never visited this fork. Reveal the two clues. Each opening has its own query. These are the top actual records for the two views. Pairs predict which sensory input changes before seeing the sources. Give them 15 seconds. Keep the donor hidden.\n\nThe thumbnails use the same orientation as the overhead maze. Left and right name the options relative to the fly when it reached the fork. The encoder uses the original capture pixels.",
-    "number": 11
+    "timing": "34–36",
+    "notes": "B4 searches once for each opening. The best left match says an earlier fly ended up back at START. The right match scores even higher and says the route stayed open.\n\nGive pairs 15 seconds: “Which opening carries a warning? What does the higher score on the right tell you?” Hold the turn until they answer.",
+    "number": 18
   },
   {
     "id": "flydeck_17",
     "kind": "ownership",
-    "title": "Same fork. Whose memory?",
-    "timing": "25–28",
-    "notes": "B4 has no personal observations. In the rehearsal, both B4 queries ran against the same 38 completed A observations in Qdrant Edge. Owner B4 returned zero hits for each view. Excluding B4 returned six left-view and eight right-view hits. The query vectors, world, protocol, threshold, and limit stayed fixed. Only the source condition changed. Ask what these counts tell us about available evidence and what we still need to know before acting. In a coding agent, scope can make a teammate’s verified observation available in a compatible repository. Run both scopes on the same captures in the app before revealing these counts.",
-    "number": 12
+    "title": "Why did B4 get zero matches?",
+    "timing": "36–38",
+    "notes": "Freeze B4 at the fork. With personal memory both searches return zero. Switch only whose visits are eligible. The same images now return six left matches and eight right matches. Ask attendees to locate A2’s completed observation on the left. Its appearance under the shared filter establishes that it was stored. The owner filter explains the empty result. On the right, the top hit says open. That is a successful retrieval and a reason to leave the input active.",
+    "number": 19
   },
   {
     "id": "flydeck_02",
     "kind": "policy",
-    "title": "Build three · Decision policy",
-    "timing": "28–50",
-    "notes": "Implement race_policy(hits) in memory.py. Return an actual adverse hit or None. These illustrative scores show one conflict rule. Run start.py --check policy. Pairs perturb one score and predict the change. At minute 41, run the baseline and saved rules on the same three memories. Inspect one matched fork. Submit once on fresh seeds.",
-    "number": 13
+    "title": "When should a fly trust a warning?",
+    "timing": "38–48",
+    "notes": "A decision rule reads the visits Qdrant returned for one opening. In code it is called race_policy(hits). A warning means an earlier fly reached a dead end or came back to START. Returning that warning lowers the sensory input for this opening. Returning None keeps it active. The brain still chooses the turn.\n\nRead the left case: there is one warning and no competing open visit. The example rule lowers the left input. On the right the warning leads by only 0.01. The rule requires 0.02 when an open match competes, so it leaves both inputs active. Change the open score to 0.94 and ask what happens. Only the decision changes; no search query changed. The scores are illustrative.\n\nRun the policy check. Predict the switch, then select Apply my policy at the frozen fork. At minute 41 race the baseline and the saved rule on the same memories. Inspect one changed input before scoring fresh flies.",
+    "number": 20
   },
   {
     "id": "flydeck_23",
     "kind": "results",
     "title": "Did memory help?",
-    "timing": "50–51",
-    "notes": "Ask for a verdict before interpreting the table. Personal memory led to more exits and more dead ends. Shared memory gave newcomers a larger evidence pool. Ask which outcome they would measure in their own application.\n\nCompare all measures for the held-out seeds. Personal memory raised exits from five to nine while dead ends rose from nine to 14. Ask which number someone would have missed by reporting exits alone. The shared group draws on eight donors in the same fixed maze.\n\nReference\n\nReturn to the slides after the shared-memory demo. Separate retrieval verification from behavior measurement. Count failures alongside exits, then compare cost and errors under matched conditions.\n\nThe table shows a separate held-out evaluation, not the eight-fly opening group. Two groups of eight use seeds 50000-50015 with matched maze, initial poses, body parameters, and neural seeds. Each attempt has a 65-second deadline. Each mode uses the same declared neural seeds. Unfinished attempts remain in the mean time and failure counts.\n\nReport these measures together: Ask for a release decision. Which measure got worse? Would you expect the same result after a layout change?",
-    "number": 14
+    "timing": "48–52",
+    "notes": "These 16 flies started with fresh random seeds in the same maze. Read two results together: personal memory raised exits from five to nine, but dead ends also rose from nine to 14. Shared memory got all 16 out.\n\nAsk: “Would you turn on shared memory for a new maze tomorrow? What would you test first?”\n\nEvaluate two things separately. Did search find a useful record? Did using it help the task? For a coding agent, check whether the verified fix appeared in the results, then whether the failing test passed. Include timeouts.",
+    "number": 21
   },
   {
     "id": "flydeck_24",
     "kind": "transfer",
     "title": "What would your agent do next?",
-    "timing": "51–56",
-    "notes": "A coding agent sees the same CI error in a private project, an obsolete build system, and a current unverified symptom. Enforce caller permissions, check compatibility, and use the verified symptom to choose a diagnostic action. Name a task outcome and rollback condition.",
-    "number": 15
+    "timing": "52–57",
+    "notes": "Imagine a coding agent sees a failing test. One matching fix belongs to a private repo the user cannot read. Another used an old build system. A third records today’s error but has no confirmed fix.\n\nAsk pairs what the agent may read and what it should do next. Reproducing the current error is one reasonable action. What result would show that memory helped?",
+    "number": 22
   },
   {
     "id": "flylesson_27",
     "kind": "closing",
     "title": "What should your\nagent retrieve?",
-    "timing": "56–60",
-    "notes": "Hear two release decisions. What evidence would make you disable shared reads? Take questions. Workshop files: https://github.com/qdrant-labs/fly-memory",
-    "number": 16
+    "timing": "57–60",
+    "notes": "Hear two builders finish: “My agent should retrieve ___ when it sees ___. I’ll know that helped if ___.” Ask each partner to name a similar result that would be wrong to use. Take questions.\n\nhttps://github.com/qdrant-labs/fly-memory",
+    "number": 23
   }
 ]

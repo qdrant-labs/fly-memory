@@ -10,23 +10,14 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
-import webbrowser
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 TOOLS = ROOT / ".workshop-tools"
-REPLAY = ROOT / "Start here.html"
 WINDOWS = os.name == "nt"
 BIN = ROOT / ".venv" / ("Scripts" if WINDOWS else "bin")
 PYTHON = BIN / ("python.exe" if WINDOWS else "python")
-
-
-def replay():
-    if not REPLAY.is_file():
-        raise SystemExit("Get the complete workshop folder from the presenter.")
-    print("Recorded workshop. Explore the flies here:", REPLAY, flush=True)
-    webbrowser.open(REPLAY.as_uri())
 
 
 def installer():
@@ -83,18 +74,8 @@ def main():
     args.add_argument(
         "--prepare", action="store_true", help="Install and test before the event."
     )
-    args.add_argument(
-        "--replay", action="store_true", help="Open the recording immediately."
-    )
     args.add_argument("--check", choices=("personal", "shared", "policy"))
     options = args.parse_args()
-    if options.replay:
-        replay()
-        return
-    print(
-        "Need to join immediately? Double-click Start here.html for the offline workshop.",
-        flush=True,
-    )
     env = os.environ.copy()
     env["UV_PROJECT_ENVIRONMENT"] = str(ROOT / ".venv")
     try:
@@ -144,8 +125,6 @@ def main():
         zipfile.BadZipFile,
     ) as error:
         print("Live setup could not finish:", error, file=sys.stderr)
-        if not (options.prepare or options.check):
-            replay()
         return 1
     if options.prepare:
         print("Ready. Use the same start command on workshop day.")

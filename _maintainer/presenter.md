@@ -1,32 +1,34 @@
 # Present the workshop
 
-[Google Slides](https://docs.google.com/presentation/d/1aj-Nia6P6c8aZw6a_gu1u8tqcZn0tQ2mNLOttiZOWCI/edit) · [PDF](slides.pdf) · [Repository](https://github.com/qdrant-labs/fly-memory) · [ZIP fallback](https://drive.google.com/file/d/1OQzqriEYKj4KyG4AuuVJOAPegMhSYkqY/view)
+[Google Slides](https://docs.google.com/presentation/d/1aj-Nia6P6c8aZw6a_gu1u8tqcZn0tQ2mNLOttiZOWCI/edit) · [PDF](slides.pdf) · [Repository](https://github.com/qdrant-labs/fly-memory)
 
-**60 minutes, including five for questions.** Each pair builds retrieval, tests a memory policy on fresh flies, and designs a release test for an agent they use.
+**60 minutes, including three for questions.** Each pair builds retrieval, tests a memory policy on fresh flies, and designs a release test for an agent they use.
 
 ## Prepare
 
-Give attendees the extracted workshop folder before the event. Have them run the single command in the README once on reliable Wi-Fi. Check for **Your code** in the browser. Bring a local copy of the complete folder for late arrivals. If setup stalls, open **Start here.html** and use the recorded maze or score challenge. Pair with a live laptop for the code checks. [Attendee setup](../README.md#run)
+Share the Git repository before the event. Ask attendees to clone it, run the README launch command, and check for **Your code**. Anyone who cannot run it can watch your demo.
 
-Rehearse with `uv run run.py --solution`. Stop that server before the coding session. Keep `slides.pdf` and `fly-memory-offline.html` ready.
+Rehearse with `uv run run.py --solution`. Stop that server before the coding session. Present from the [live Google Slides deck](https://docs.google.com/presentation/d/1aj-Nia6P6c8aZw6a_gu1u8tqcZn0tQ2mNLOttiZOWCI/edit).
 
-Show the opening QR before the session. Have attendees open the starter and `memory.py` on their laptops. Keep the ZIP as a fallback.
+Show the opening QR before the session. Have attendees open the starter and `memory.py` on their laptops.
 
 ## Run of show
 
 | Minutes | Slides | What attendees do |
 | --- | --- | --- |
-| 0–5 | 1–4 | Start No memory. Follow A2 or A6. Identify the instant the outcome becomes observable. |
-| 5–17 | 5–9 | Build remember and recall. Predict whether a perfect match from the wrong maze qualifies. Run the fast personal check and inspect a personal decision. |
-| 17–28 | 10–12 | Build scope in pipeline.py. Open Test B4’s scope, predict, and switch from personal to shared. Trace one actual result per opening. |
-| 28–41 | 13 | Build race_policy in memory.py. Test no evidence, an open route, a warning, and conflicting reports. Pairs perturb a score. Reveal B4’s reference neural turn. |
-| 41–50 | Live challenge | Run baseline, then saved policy. Explain one matched fork. Change one rule and submit a final strategy. The donor set is fixed within each group. |
-| 50–56 | 14–15 | Compare held-out results, then use the three CI records below to decide what a coding agent may retrieve and do. |
-| 56–60 | 16 | Hear two release decisions and take questions. |
+| 0–6 | 1–2 | Trace term indexes, term vectors, and link ranking. Ask what learned embeddings, approximate search, and retrieval for generation each changed. |
+| 6–16 | 3–6 | Identify the query and Prime filter in Amazon search. Predict how Instagram selects the next Reel. Choose the observation a physical robot could use to find a snack station. Pick one image from the collage and name a misleading match. |
+| 16–22 | 7–11 | At slide 7, switch to the browser and run No memory. Return at slide 8 to trace a query and explain the first turn. |
+| 22–32 | 12–16 | Spend two minutes on the personal-memory prompt. Predict which views match, which records survive the threshold, and which two arrive first. Inspect the turn. |
+| 32–38 | 17–19 | Spend two minutes changing the owner filter. Predict B4’s inputs, then inspect both donors. |
+| 38–41 | 20 | Spend three minutes choosing and implementing a rule for conflicting evidence. |
+| 41–48 | Live challenge | Compare the saved rule with the baseline, explain one turn, and score the rule on fresh seeds. |
+| 48–57 | 21–22 | Make a release decision. Design and trade a test for a coding agent or an agent you use. |
+| 57–60 | 23 | Hear two examples and take questions. |
 
-Open with a show of hands. “Your coding agent spends ten minutes on a failing test and never fixes it. Would you save anything from that session?” Take one reason from each side. Tell the room that a newcomer will face a similar decision. Keep its donor hidden.
+The three edits have seven minutes in total. If an assistant is still writing, show the reference output and let the pair keep making predictions. Spend the discussion time on what evidence would change their answers.
 
-Pair neighbors. One follows A2 and one follows A6. Solo attendees can switch flies in the same run. Each records exit or timeout before and after the personal build. A2 exits in 53.84 s without memory, then times out at 65 s with personal memory. A6 times out without memory, then exits in 53.86 s with personal memory. Give partners 20 seconds to reconcile what they saw. Ask whether they would publish a completed traversal from A2. Capture a vote before slide 11.
+Pair neighbors. One follows A2 and one follows A6. Solo attendees can switch flies in the same run. Each records exit or timeout before and after the personal build. A2 exits in 53.84 s without memory, then times out at 65 s with personal memory. A6 times out without memory, then exits in 53.86 s with personal memory. Give partners 20 seconds to reconcile what they saw. Ask whether they would publish a completed traversal from A2. Capture a vote before slide 18.
 
 Give attendees the [personal task](../README.md#personal-memory) and [shared task](../README.md#shared-memory) from the README. They can write the edits directly or give the same task to their coding assistant. Everyone predicts the result and inspects the replay. Show the reference if a check is still failing one minute before the next run.
 
@@ -99,19 +101,19 @@ uv run run.py --check shared
 
 ## Build three
 
-Give pairs the four policy cases before showing the reference implementation. Ask them to choose an abstention rule. A submitted warning must be one of the actual retrieved records. The race accepts different thresholds and evidence requirements that pass the contracts. Read the matched fork before discussing exits. For offline participants, use the recorded alternatives as a separate retention exercise.
+Give pairs the four policy cases before showing the reference implementation. Ask them to choose an abstention rule. A submitted warning must be one of the actual retrieved records. The race accepts different thresholds and evidence requirements that pass the contracts. Read the matched fork before discussing exits.
 
-Before starting Shared memory, show slide 11 or read its two clues aloud. Each opening has its own query. The left view’s top match is `returned` at 0.9985. The right view’s top match is `open` at 1.0000. Each pair commits to which input changes. The replay names both donors. Ask which observation changes an input.
+Before starting Shared memory, show slide 18 or read its two clues aloud. Each opening has its own query. The left view’s top match is `returned` at 0.9985. The right view’s top match is `open` at 1.0000. Each pair commits to which input changes. The replay names both donors. Ask which observation changes an input.
 
 Save, run the shared check, select **Shared memory**, and choose **B4**. Click **Replay memory**. At 4.26 s read the two labels on the maze. Ask which opening carries a warning. Click **Reveal the turn**, then open **Inspect evidence**. Let pairs find both rows themselves. Ask each pair to complete this sentence: “The left query retrieved ___ from fly ___. That outcome changed ___ to ___ Hz. The right query retrieved ___, so ___.” Ask them to point to both rows. The right view’s top hit comes from A4. Its `open` outcome leaves that channel at 30 Hz. The left channel receives 0 Hz. The neural readout selects the right opening. Select **Replay earlier visit**. Trace A2’s earlier route to its START crossing. Select **Return to fork** to land on B4’s original neural decision. Resume playback. B4 exits in 19.38 s in the opening group.
 
 Ask the attendee who followed A2 to explain how a fly that timed out could help B4. Its entrance capture at 4.16 s and START crossing at 19.48 s constitute a completed observation. The later timeout does not erase it. A2 supplied evidence at this fork. Other records and later choices also contributed to B4’s run. Invite one pair that revised its prediction to explain which field changed their minds. Allow 45 seconds. Give the remaining shared-demo time to a second case. Assign pairs different B flies or let them choose. Use the fork arrows to inspect any computed decision. Ask for two contrasting examples: a source whose evidence changed an input, and a retrieved record that left its input active. Select **Replay memory** to pause at B4’s first memory, then click **Next fork** twice. Ask for a second prediction before revealing the choice. B4’s third fork at 16.10 s uses A3’s dead-end observation and receives 30/0 Hz. Across this opening shared group, memory changes the left input 16 times and the right input eight times. The presenter uses B4 as the worked example. Other pairs report their own source, outcome, and action.
 
-Return to the failed coding session. A teammate might reuse an observed error for the same repository and revision. A guessed cause belongs outside the record of confirmed outcomes. Ask for one observation the room would keep from a failed run. Show the complete held-out results on slide 14. On slide 15, reuse the sentence for a support assistant. The current symptom retrieves similar cases from the same product version. A verified resolution supports asking a diagnostic question. Measure whether the customer’s issue is resolved. Give pairs 30 seconds to finish: “When my agent sees ___, it should search ___, restrict results to ___, and use the observed outcome to decide ___.” Ask for one example where the agent should abstain and one measure of success.
+Return to the failed coding session. A teammate might reuse an observed error for the same repository and revision. A guessed cause belongs outside the record of confirmed outcomes. Ask for one observation the room would keep from a failed run. Show the complete held-out results on slide 21. On slide 22, reuse the sentence for a support assistant. The current symptom retrieves similar cases from the same product version. A verified resolution supports asking a diagnostic question. Measure whether the customer’s issue is resolved. Give pairs 30 seconds to finish: “When my agent sees ___, it should search ___, restrict results to ___, and use the observed outcome to decide ___.” Ask for one example where the agent should abstain and one measure of success.
 
 ## Compare the outcomes
 
-Keep all eight opening-group results visible while explaining one turn. Then compare the 16 held-out attempts on slide 14. Personal memory increased exits from **5/16 to 9/16** and reduced START returns from **28 to 17**. Dead ends rose from **9 to 14**. Ask which measure got worse, then read the time, path length, collisions, and false exclusions alongside exits. [Held-out evaluation](evaluation-summary.md)
+Keep all eight opening-group results visible while explaining one turn. Then compare the 16 held-out attempts on slide 21. Personal memory increased exits from **5/16 to 9/16** and reduced START returns from **28 to 17**. Dead ends rose from **9 to 14**. Ask which measure got worse, then read the time, path length, collisions, and false exclusions alongside exits. [Held-out evaluation](evaluation-summary.md)
 
 ## Rehearsal evidence
 
@@ -127,17 +129,17 @@ Select a numbered fly to inspect its brain and retrieval. The large counter show
 
 Every marker is a fly. The larger fly with a halo is selected. Thumbnails align with the maze. The L and R outlines mark the left and right opening captures from the fly’s pose. Query and stored views keep their distinct captured positions.
 
-Show the two opening views on the main screen. Open **Inspect evidence** for the query and stored image, source, **Matches**, **Cosine**, and **Search · ms**. The card keeps the last applied match visible under **Last memory use**. **Brain input then** and **Choice then** belong to that time. Before a match, it shows the latest junction. The brain canvas and lower turn arrow show the current frame under **Now**. The connector appears only when both displays refer to the same frame.
+Show the two opening views on the main screen. Open **Inspect evidence** for the query and stored image, source, **Matches**, **Cosine**, and **Search · ms**. At each fork, the two views and input rates stay on screen for three seconds. Playback resumes automatically. Select **Pause** for a longer explanation. Between forks the panels clear. Use the arrows to revisit a decision.
 
 Cosine measures visual similarity. It is not a success probability. Search time measures the local Qdrant call. It excludes encoding and neural computation. **Inspect evidence** shows ranked records and raw data.
 
 Press **R** to run the selected mode. Press **Space** to pause. Use **1**, **2**, and **3** to select stages in order. The speed button cycles through 2×, 1×, and 4× display speed. The display continues through memory events. Pause manually or select Replay memory to explain a match.
 
-Each click streams all eight independent brains and actual Qdrant queries on one simulation clock. Movement, captured views, completed observations, and spikes arrive during computation. The flies do not interact physically. The screen states **Live computation**, then **Computed now** when computation ends. The display advances only through computed frames. The offline HTML states **Recorded fallback**. It opens without a server and repeats group 300–307. Recorded search times remain labelled as recorded playback. It cannot execute edited Python.
+Each click streams all eight independent brains and actual Qdrant queries on one simulation clock. Movement, captured views, completed observations, and spikes arrive during computation. The flies do not interact physically. The screen states **Live computation**, then **Computed now** when computation ends. The display advances only through computed frames.
 
 If a build fails, read the displayed error and run its `--check` command. Use the completed functions here for recovery. Restart with `--solution` when you need to skip coding.
 
-Optional in the live demo: open **Inspect evidence**, then select **Disconnect steering**. This control stays hidden in the recorded fallback. The dialog closes and the main display states **Steering disconnected**. Input and spikes still compute. Physical yaw and branch readout become zero. The attempt ends when the brain cannot select an option. Restore the connection before continuing.
+Optional in the live demo: open **Inspect evidence**, then select **Disconnect steering**. The dialog closes and the main display states **Steering disconnected**. Input and spikes still compute. Physical yaw and branch readout become zero. The attempt ends when the brain cannot select an option. Restore the connection before continuing.
 
 ## Explain the boundary
 
@@ -162,13 +164,13 @@ If nobody finds a clear comparison, use this rehearsal result. Both strategies k
 
 The practice winner changed 19 sensory inputs. The stricter strategy changed four. The exit ranking reversed on fresh seeds. Ask what a team should measure before sharing a coding agent's troubleshooting memories across repositories.
 
-## Production exercise, minutes 50–56
+## Production exercise, minutes 48–57
 
-**50–51, make a release decision.** Give pairs slide 14 before interpreting it. Personal memory raised exits from 5/16 to 9/16, yet dead ends rose from nine to 14. Shared memory reached 16/16 on fresh seeds in the same maze. Ask what would change if the layout changed overnight. Have each pair choose ship, limit the rollout, or collect more evidence. Require one number and one missing test.
+**48–52, make a release decision.** Give pairs slide 21 before interpreting it. Personal memory raised exits from 5/16 to 9/16, yet dead ends rose from nine to 14. Shared memory reached 16/16 on fresh seeds in the same maze. Ask what would change if the layout changed overnight. Have each pair choose ship, limit the rollout, or collect more evidence. Require one number and one missing test.
 
-**51–54, test who can see what.** Use a coding agent as the worked example. A teammate fixed the same error in a private repository. Another fix came from the current repository before its build system changed. A third record contains the current error but no verified fix. Ask which records the caller may read, which are compatible, and what action the remaining evidence justifies. Expected answer: enforce authorization first, check build compatibility, then use the verified symptom to investigate. The fly's owner filter illustrates scope. A production service must derive permissions from the authenticated caller.
+**52–54, test who can see what.** Use a coding agent as the worked example. A teammate fixed the same error in a private repository. Another fix came from the current repository before its build system changed. A third record contains the current error but no verified fix. Ask which records the caller may read, which are compatible, and what action the remaining evidence justifies. Expected answer: enforce authorization first, check build compatibility, then use the verified symptom to investigate. The fly's owner filter illustrates scope. A production service must derive permissions from the authenticated caller.
 
-**54–56, design the smallest useful trial.** Each pair chooses its own agent. Write one realistic request, one tempting but ineligible memory, and one verified observation. Pick a baseline and a task outcome. For a coding agent, compare against repository instructions and exact error lookup. Count verified fixes on held-out incidents. Track wrong-project suggestions separately. Name a result that would make you disable shared reads.
+**54–57, design the smallest useful trial.** Each pair chooses its own agent. Write one realistic request, one tempting but ineligible memory, and one verified observation. Pick a baseline and a task outcome. For a coding agent, compare against repository instructions and exact error lookup. Count verified fixes on held-out incidents. Track wrong-project suggestions separately. Name a result that would make you disable shared reads.
 
 **Optional discussion, if time permits.** Trade trials with another pair. Challenge their release decision with one change: a revoked permission, a new encoder, or ten times as many records. Ask which trace would distinguish a slow search from slow encoding or action execution. Time the whole request and its stages under representative filters and concurrent writes. The fly app displays local query-call time. Its tiny shard provides no production latency estimate.
 

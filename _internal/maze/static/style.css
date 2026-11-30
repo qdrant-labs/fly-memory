@@ -53,8 +53,7 @@ dialog{background:var(--panel);color:var(--text);border:1px solid #77708c;border
 
 .memory-panel .opening-views{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 
-body[data-predicting="true"] #input-panel .input-heading,
-body[data-predicting="true"] #input-panel .input-options,
+body[data-predicting="true"] #input-panel .choice-heading,
 body[data-predicting="true"] #input-panel .flow-arrow,
 body[data-predicting="true"] .brain-panel .steering{visibility:hidden}
 #input-panel{position:relative}
@@ -62,3 +61,5 @@ body[data-predicting="true"] .brain-panel .steering{visibility:hidden}
 
 #challenge-link{color:var(--mint);font-weight:650}
 .computing a{color:var(--mint,#8ce5c0)}
+
+.input-panel.empty .input-options i,.input-panel.empty .input-options strong+span{visibility:hidden}

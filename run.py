@@ -1,4 +1,4 @@
-"""Run the workshop, check a build, or prepare presenter backups."""
+"""Run the live workshop, check a build, or verify the simulation."""
 
 import argparse
 import sys
@@ -11,9 +11,6 @@ def main():
     )
     parser.add_argument(
         "--check", choices=("personal", "shared", "policy"), help="Check the saved code."
-    )
-    parser.add_argument(
-        "--export", action="store_true", help="Build the offline replay and download."
     )
     parser.add_argument(
         "--evaluate",
@@ -69,11 +66,6 @@ def main():
         result = evaluate([50000, 50008])
         Path("_maintainer/evaluation.json").write_text(json.dumps(result, indent=2))
         raise SystemExit(0 if result["passed"] else 1)
-    if args.export:
-        from _internal.maze.package import export
-
-        export()
-        return
     import uvicorn
 
     from _internal.maze import server

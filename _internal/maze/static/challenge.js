@@ -1,7 +1,6 @@
 const form = document.querySelector('#strategy');
 const byId = id => document.getElementById(id);
-const recorded = location.protocol === 'file:' || new URLSearchParams(location.search).has('recorded');
-const storageKey = recorded ? 'fly-recorded-scores-v1' : 'fly-policy-race-v2';
+const storageKey = 'fly-policy-race-v2';
 let attempts = [];
 try {
   attempts = JSON.parse(sessionStorage.getItem(storageKey) || '[]');
@@ -67,13 +66,13 @@ function render() {
     }
   }
   byId('practice').disabled = busy || submitted;
-  const eligible = recorded ? practice.length > 0 : form.elements.namedItem('policy').value === 'saved' &&
+  const eligible = form.elements.namedItem('policy').value === 'saved' &&
     ['baseline','saved'].every(policy => practice.some(run => run.strategy.policy === policy));
   byId('final').disabled = busy || !eligible || submitted;
   form.querySelector('fieldset').disabled = busy || submitted;
   const body = document.querySelector('#history tbody');
   body.replaceChildren();
-  const best = practice.filter(a => qualifies(a) && (recorded || a.strategy.policy !== 'extension')).sort((a,b) => b.exited - a.exited || totalTime(a) - totalTime(b))[0];
+  const best = practice.filter(a => qualifies(a) && a.strategy.policy !== 'extension').sort((a,b) => b.exited - a.exited || totalTime(a) - totalTime(b))[0];
   for (const [i, attempt] of practice.entries()) {
     const row = body.insertRow();
     const strategy = attempt.strategy;
@@ -107,43 +106,10 @@ function render() {
   byId('evidence').textContent = result.slots.length + ' of ' + result.pool_size + ' observations shared. ' + result.memory_uses + ' inputs changed across ' + result.queries + ' queries. Seeds ' + result.seeds[0] + '–' + result.seeds.at(-1) + '.';
 }
 async function getScore(strategy) {
-  if (recorded) {
-    const result = window.RECORDED_SCORES.find(run =>
-      Object.keys(strategy).every(key => run.strategy[key] === strategy[key]));
-    if (!result) throw new Error('This strategy has no recorded run.');
-    return result;
-  }
   const response = await fetch('/api/challenge', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(strategy)});
   const result = await response.json();
   if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'The challenge could not run.');
   return result;
-}
-
-function loadRecordings() {
-  busy = true;
-  byId('workshop').href = location.protocol === 'file:' ? '../../../Start here.html' : '/replay';
-  byId('workshop').textContent = location.protocol === 'file:' ? '← Start here' : '← Recorded maze';
-  document.querySelector('.intro').textContent = 'Recorded challenge. Pick a strategy to replay its measured result. Most exits wins. Total time breaks ties.';
-  byId('status').textContent = 'Opening local recordings…';
-  render();
-  const script = document.createElement('script');
-  script.onload = () => {
-    for (const name of ['duplicate', 'threshold']) {
-      const input = form.elements.namedItem(name);
-      const select = document.createElement('select');
-      select.name = name;
-      const values = new Set(window.RECORDED_SCORES.map(run => run.strategy[name]));
-      for (const value of values) select.add(new Option(value, value));
-      select.value = String(Number(input.defaultValue));
-      input.replaceWith(select);
-    }
-    busy = false;
-    byId('status').textContent = 'Practice first. Your final uses fresh seeds. All results come from recorded neural runs.';
-    render();
-  };
-  script.onerror = () => { byId('status').textContent = 'The recordings are missing. Open the complete workshop folder from the presenter.'; };
-  script.src = 'recorded-scores.js';
-  document.head.append(script);
 }
 
 form.addEventListener('submit', async event => {
@@ -153,7 +119,7 @@ form.addEventListener('submit', async event => {
   if (round === 'final' && byId('final').disabled) return;
   const values = new FormData(form);
   const strategy = {round, keep:values.get('keep'), duplicate:Number(values.get('duplicate')), threshold:Number(values.get('threshold'))};
-  if (!recorded) strategy.policy = form.elements.namedItem('policy').value;
+  strategy.policy = form.elements.namedItem('policy').value;
   busy = true;
   render();
   byId('status').textContent = 'Computing eight matched neural runs. First use of a group also computes its donor observations.';
@@ -171,7 +137,7 @@ form.addEventListener('submit', async event => {
 });
 const policySelect = form.elements.namedItem('policy');
 function showSettings() {
-  const extension = recorded || policySelect.value === 'extension';
+  const extension = policySelect.value === 'extension';
   for (const name of ['keep','duplicate','threshold']) {
     form.elements.namedItem(name).parentElement.style.display = extension ? '' : 'none';
   }
@@ -179,12 +145,7 @@ function showSettings() {
     ? 'Choose which records to keep and how close a match must be.'
     : 'All teams use the same three records per group. Run baseline and saved policy in practice to unlock the final. Save memory.py before each run.';
 }
-byId('policy-control').style.display = recorded ? 'none' : '';
 policySelect.addEventListener('change', () => { showSettings(); render(); });
-if (!recorded && attempts.at(-1)?.strategy.policy) policySelect.value = attempts.at(-1).strategy.policy;
+if (attempts.at(-1)?.strategy.policy) policySelect.value = attempts.at(-1).strategy.policy;
 showSettings();
-if (recorded) loadRecordings();
-else {
-  byId('recorded-link').hidden = false;
-  render();
-}
+render();

@@ -6,9 +6,9 @@ let seed=300, focusIndex=5;
 let flyButtons=[];
 let mode='none', bundle=null, world=null, busy=false, playing=false, elapsed=0, lastTime=0, speed=2;
 let disconnected=false;
-let sourceReplay=null, inspectedFork=null, predicting=false;
+let sourceReplay=null, predicting=false;
 let positions=null, brainBackground=null, projectNeuron=null, lastEvidence='';
-function playbackSource(){const source=window.WORKSHOP_DATA?'Recorded fallback':bundle?.failed?'Interrupted computation':bundle?.streaming?'Live computation':'Computed now';return source+(bundle?.disconnected?' · Steering disconnected':'');}
+function playbackSource(){const source=bundle?.failed?'Interrupted computation':bundle?.streaming?'Live computation':'Computed now';return source+(bundle?.disconnected?' · Steering disconnected':'');}
 
 function canvas(id){
   const element=$(id), box=element.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,2);
@@ -44,7 +44,7 @@ function imageInto(id,url,matched=false,bearing=null){
   else {const empty=document.createElement('span');empty.textContent='—';target.replaceChildren(empty);}
 }
 // Keep the returned evidence, the applied policy, and the neural choice distinct.
-// Keep the last applied match visible while movement and current spikes continue.
+// Fork evidence belongs to the selected decision frame.
 function junctionEvidence(decision){
   const rates=decision?.decision_input;
   const candidateViews=decision?.candidates?.map(i=>decision.views[i])||decision?.views;
@@ -55,9 +55,10 @@ function junctionEvidence(decision){
   const choice=decision?.candidates?.indexOf(decision.choice);
   return {applied,view,hit,option,choice,rates};
 }
+const forkHoldMs=3000;
+let holdUntil=0;
 function shownDecision(){
-  if(inspectedFork && inspectedFork===latestDecision() && !playing)return inspectedFork;
-  return bundle?.hero.decisions.findLast(d=>d.time<=elapsed&&junctionEvidence(d).applied)||latestDecision();
+  return bundle?.hero.decisions.find(d=>d.time===elapsed) || bundle?.hero.decisions.findLast(d=>(d.capture_time??d.time)<=elapsed && elapsed<=d.time);
 }
 function openingReport(capture,applied){
   const hit=(capture===applied && capture?.selected)||capture?.hits?.[0];
@@ -68,10 +69,11 @@ function openingReport(capture,applied){
 function evidence(){
   if(!bundle)return;
   const decision=shownDecision(),{applied,view,hit,option,choice,rates}=junctionEvidence(decision);
-  const signature=`${bundle.hero.owner}:${mode}:${decision?.time}`;
+  const resolved=!!decision && elapsed>=decision.time;
+  const signature=`${bundle.hero.owner}:${mode}:${decision?.time}:${resolved}`;
   const count=mode==='shared'?bundle.initial_memories.length:currentMemories().length;
   $('memory-count').textContent=mode==='none'?'Off':mode==='personal'?`${bundle.hero.owner} · ${count} stored`:`A group · ${count} stored`;
-  $('spike-source').textContent=`${window.WORKSHOP_DATA?'Recorded':'Computed'} spikes`;
+  $('spike-source').textContent='Computed spikes';
   $('brain-owner').textContent=bundle.hero.owner;
   const current=frameAt(bundle.hero,elapsed);
   $('brain-time').textContent=`Now · ${((current?.ms||0)/1000).toFixed(1)} s`;
@@ -79,6 +81,8 @@ function evidence(){
   const recent=!!applied&&elapsed-decision.time<1800;
   $('retrieval-flow').classList.toggle('fresh-match',recent);
   $('retrieval-flow').classList.toggle('retrieved',!!hit);
+  $('input-panel').classList.toggle('empty',!decision);
+  $('junction-time').textContent=decision?'Fork '+(bundle.hero.decisions.indexOf(decision)+1)+' · '+(Math.min(elapsed,decision.time)/1000).toFixed(1)+' s':current?.deliberating?'Choosing at a fork':bundle.hero.complete!==false&&elapsed>=bundle.hero.summary.time_ms?'Run finished':'Between forks';
   if(signature===lastEvidence)return;
   lastEvidence=signature;
   $('trace-source').hidden=!sourceTraversal(decision);
@@ -98,7 +102,6 @@ function evidence(){
   $('cosine-score').textContent=hit?Number(hit.score).toFixed(3):'—';
   $('search-time').textContent=searched?`${view.search_ms<.01?'<0.01':view.search_ms.toFixed(2)}`:'—';
   $('memory-title').textContent=mode==='none'?'Retrieval is off.':!decision?'Search the visible entrance.':applied?'Past experience changes the input.':hit?'Similar views returned.':searched?'No match ≥ 0.90.':'No usable view.';
-  $('junction-time').textContent=decision?`${applied?'Last memory use':'Last junction'} · ${(decision.time/1000).toFixed(1)} s`:'Last junction · —';
   $('provenance').textContent=hit?`${hit.payload.source_fly} observed it. ${applied?`${bundle.hero.owner} uses it.`:'The input stays unchanged.'}`:'';
   $('input-panel').classList.toggle('applied',!!applied);
   const suppressed=rates?.map(rate=>rate===0)||[false,false];
@@ -107,8 +110,8 @@ function evidence(){
     $(`${side}-input`).textContent=rates?String(Math.round(rates[i])):'—';
     $(`${side}-option`).classList.toggle('suppressed',suppressed[i]);
   }
-  $('decision-choice').textContent=choice===0?'←':choice===1?'→':'—';
-  $('decision-choice').setAttribute('aria-label',choice===0?'The brain chose left.':choice===1?'The brain chose right.':'Waiting for a neural decision.');
+  $('decision-choice').textContent=!resolved?'—':choice===0?'←':choice===1?'→':'—';
+  $('decision-choice').setAttribute('aria-label',!resolved?'Waiting for a neural decision.':choice===0?'The brain chose left.':choice===1?'The brain chose right.':'Waiting for a neural decision.');
 }
 
 // A shared run carries the actual earlier trajectories for every A donor.
@@ -170,8 +173,9 @@ function openSourceReplay(){
   $('source-replay').showModal();renderSourceReplay();
 }
 function selectFly(index){
+  holdUntil=0;
   if(!bundle)return;
-  inspectedFork=null;predicting=false;
+  predicting=false;
   focusIndex=Math.min(index,bundle.flies.length-1);
   bundle.hero=bundle.flies[focusIndex];bundle.ghost=bundle.comparisons[focusIndex]||null;
   $('hero-name').textContent=`Fly ${bundle.hero.owner||'A'}`;
@@ -326,8 +330,8 @@ function update(){
   if(!bundle)return;
   const done=bundle.hero.complete!==false&&elapsed>=bundle.hero.summary.time_ms;
   const exited=bundle.flies.filter(r=>r.summary.exit&&elapsed>=r.summary.time_ms).length;
-  if($('fork-link'))$('fork-link').hidden=!!window.WORKSHOP_DATA||mode==='none';
-  $('challenge-link').hidden=!!window.WORKSHOP_DATA||mode!=='shared'||bundle.streaming||bundle.failed;
+  if($('fork-link'))$('fork-link').hidden=mode==='none';
+  $('challenge-link').hidden=mode!=='shared'||bundle.streaming||bundle.failed;
   $('group-result').textContent=`${exited}/${bundle.flies.length}`;
   flyButtons.forEach((button,index)=>{
     const run=bundle.flies[index],finished=run.complete!==false&&elapsed>=run.summary.time_ms;
@@ -354,7 +358,13 @@ function tick(time){
   if(playing&&bundle){
     const delta=lastTime?Math.min(80,time-lastTime):0;lastTime=time;
     const end=playbackEnd(),available=bundle.streaming||bundle.failed?Math.min(end,bundle.buffer_ms):end;
-    elapsed=Math.min(available,elapsed+delta*speed);
+    if(!$('pause-at-forks').checked)holdUntil=0;
+    const nextTime=time<holdUntil?elapsed:Math.min(available,elapsed+delta*speed);
+    const crossing=$('pause-at-forks').checked && bundle.hero.decisions.find(d=>d.time>elapsed && d.time<=nextTime);
+    elapsed=crossing?crossing.time:nextTime;
+    if(crossing){
+      holdUntil=time+forkHoldMs;
+    }
     if(elapsed>=end&&!bundle.streaming){playing=false;$('pause').disabled=true;$('message').textContent=mode==='none'?'Build personal memory in memory.py.':mode==='personal'?'Share the observed experience in pipeline.py.':'The new group used completed A-group experience.';}
     update();
   }
@@ -370,7 +380,7 @@ function begin(data,streaming=false){
   $('chapter').textContent=mode==='none'?'EIGHT INDEPENDENT BRAINS':mode==='personal'?'EACH FLY STARTS EMPTY':'COMPLETED A-GROUP EXPERIENCE';
   $('headline').textContent=mode==='none'?'Find the exit.':mode==='personal'?'Remember the last visit.':'Use another fly’s experience.';
   $('message').textContent=`${data.code||'Completed code'}. ${playbackSource()}.`;
-  $('run').textContent=mode==='none'&&!window.WORKSHOP_DATA?'New group':'Run again';$('pause').disabled=false;update();
+  $('run').textContent=mode==='none'?'New group':'Run again';$('pause').disabled=false;update();
 }
 function receive(message){
   if(message.type==='error')throw Error(message.detail);
@@ -388,7 +398,7 @@ function receive(message){
   }else if(message.type==='complete'){
     bundle.streaming=false;bundle.cohort.summary=message.summary;
     if(!disconnected)(bundle.cohort.stages??={})[mode]=message.summary;
-    $('message').textContent=`${bundle.code}. Computed now. All eight runs are available.`;
+    if(playing)$('message').textContent=`${bundle.code}. Computed now. All eight runs are available.`;
     update();
   }else throw Error('The live run sent an unknown event.');
 }
@@ -420,20 +430,14 @@ async function start({newGroup=false}={}){
   const previousBundle=bundle;
   busy=true;playing=false;$('run').disabled=true;$('pause').disabled=true;$('computing').hidden=false;
   for(const button of document.querySelectorAll('.stage'))button.disabled=true;
-  $('message').textContent=window.WORKSHOP_DATA?'Loading the recorded run.':'Starting eight independent brains…';
+  $('message').textContent='Starting eight independent brains…';
   try{
     await ready;
-    const requestedSeed=newGroup&&mode==='none'&&bundle&&!window.WORKSHOP_DATA?Math.floor(Math.random()*1000000):seed;
-    if(window.WORKSHOP_DATA){
-      const data=window.WORKSHOP_DATA.runs[`${mode}:${disconnected?'mute':'normal'}`];
-      if(!data)throw Error('This control is available in the live workshop.');
-      begin(structuredClone(data));
-    }else{
-      $('computing-label').textContent='Starting eight independent brains…';
-      const response=await fetch('/api/live',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode,seed:requestedSeed,count:8,disconnect:disconnected})});
-      if(!response.ok){const error=await response.json();throw Error(typeof error.detail==='string'?error.detail:'The run request failed.');}
-      await readLive(response);
-    }
+    const requestedSeed=newGroup&&mode==='none'&&bundle?Math.floor(Math.random()*1000000):seed;
+    $('computing-label').textContent='Starting eight independent brains…';
+    const response=await fetch('/api/live',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode,seed:requestedSeed,count:8,disconnect:disconnected})});
+    if(!response.ok){const error=await response.json();throw Error(typeof error.detail==='string'?error.detail:'The run request failed.');}
+    await readLive(response);
   }catch(error){
     playing=false;
     if(bundle&&bundle!==previousBundle){bundle.failed=true;bundle.streaming=false;}
@@ -450,18 +454,15 @@ async function start({newGroup=false}={}){
   }
 }
 const ready=(async()=>{
-  $('disconnect').hidden=!!window.WORKSHOP_DATA;
-  $('disconnect').disabled=!!window.WORKSHOP_DATA;
-  if(window.WORKSHOP_DATA){const bytes=Uint8Array.from(atob(window.WORKSHOP_DATA.positions_b64),c=>c.charCodeAt(0));positions=new Float32Array(bytes.buffer);world=window.WORKSHOP_DATA.world;}
-  else {const responses=await Promise.all([fetch('/assets/brain-positions.bin'),fetch('/api/status')]);if(responses.some(r=>!r.ok))throw Error('The display could not load. Restart the workshop.');positions=new Float32Array(await responses[0].arrayBuffer());const status=await responses[1].json();world=status.world;seed=status.default_seed??300;$('message').textContent=`${status.code}. Start with No memory.`;}
+  const responses=await Promise.all([fetch('/assets/brain-positions.bin'),fetch('/api/status')]);if(responses.some(r=>!r.ok))throw Error('The display could not load. Restart the workshop.');positions=new Float32Array(await responses[0].arrayBuffer());const status=await responses[1].json();world=status.world;seed=status.default_seed??300;$('message').textContent=`${status.code}. Start with No memory.`;
   prepareBrain();update();
 })();
 ready.catch(error=>$('message').textContent=error.message);
 $('run').addEventListener('click',()=>start({newGroup:mode==='none'}));
 for(const button of document.querySelectorAll('.stage'))button.addEventListener('click',()=>selectStage(button.dataset.mode));
-$('pause').addEventListener('click',()=>{if(!bundle)return;predicting=false;lastEvidence='';playing=!playing;lastTime=0;update();});
+$('pause').addEventListener('click',()=>{if(!bundle)return;holdUntil=0;predicting=false;lastEvidence='';playing=!playing;lastTime=0;update();});
 $('speed').addEventListener('click',()=>{speed=speed===2?1:speed===1?4:2;$('speed').textContent=`${speed}× speed`;$('speed').setAttribute('aria-label',`Simulation display speed ${speed} times. Change speed.`);});
-async function toggleSteering(){if(busy||window.WORKSHOP_DATA)return;disconnected=!disconnected;$('disconnect').setAttribute('aria-pressed',String(disconnected));$('inspector').close();if(bundle)await start();}
+async function toggleSteering(){if(busy)return;disconnected=!disconnected;$('disconnect').setAttribute('aria-pressed',String(disconnected));$('inspector').close();if(bundle)await start();}
 $('disconnect').addEventListener('click',toggleSteering);
 $('fullscreen').addEventListener('click',()=>{const request=document.documentElement.requestFullscreen?.();request?.catch?.(()=>$('message').textContent='Use the browser’s full-screen control.');});
 $('trace-source').addEventListener('click',openSourceReplay);
@@ -485,13 +486,13 @@ function inspectFork(next){
   const decisions=bundle.hero.decisions;
   const d=next?decisions.find(f=>f.time>elapsed):decisions.findLast(f=>f.time<elapsed);
   if(!d)return;
-  predicting=true;inspectedFork=d;elapsed=d.time;playing=false;lastTime=0;lastEvidence='';
+  predicting=true;elapsed=d.time;playing=false;lastTime=0;lastEvidence='';
   $('pause').disabled=false;update();
   $('message').textContent=bundle.hero.owner+' · Fork '+(decisions.indexOf(d)+1)+' · '+(elapsed/1000).toFixed(2)+' s';
 }
 $('previous-fork').addEventListener('click',()=>inspectFork(false));
 $('next-fork').addEventListener('click',()=>inspectFork(true));
-function replayMemory(){inspectedFork=null;const decision=bundle?.hero.decisions.find(d=>d.time<=elapsed&&junctionEvidence(d).applied);if(!decision)return;predicting=true;lastEvidence='';elapsed=decision.time;playing=false;lastTime=0;$('pause').disabled=false;update();$('message').textContent='Paused at the first use of retrieved experience.';}
+function replayMemory(){const decision=bundle?.hero.decisions.find(d=>d.time<=elapsed&&junctionEvidence(d).applied);if(!decision)return;predicting=true;lastEvidence='';elapsed=decision.time;playing=false;lastTime=0;$('pause').disabled=false;update();$('message').textContent='Paused at the first use of retrieved experience.';}
 $('reveal-turn').addEventListener('click',()=>{
   predicting=false;lastEvidence='';update();
   $('message').textContent='Neural choice at this fork. Resume to follow the turn.';

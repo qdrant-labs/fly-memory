@@ -1,12 +1,12 @@
 # AI Dev Day workshop
 
-Read `~/.claude/CLAUDE.md` and [AGENTS.md](AGENTS.md). They own the shared guidance and simulation invariants.
+Read [AGENTS.md](AGENTS.md) for the pinned Qdrant Edge SDK and build instructions. Apply user-level instructions when present.
 
 ## Purpose and flow
 
 This is a 60-minute conference workshop for AI builders, including retrieval beginners. Teach retrieval through a fun worked example. Prioritize intuitive visuals, visible evidence, and transfer to other workloads. Keep Qdrant branding accurate and avoid sales language.
 
-The flow is: context, no-memory demo, retrieval lesson, personal-memory build, personal demo, shared-memory lesson, shared-memory build, shared demo, and conclusion. The presenter codes; attendees clone the same repository before the session. The ZIP remains a fallback. The 16 Google Slides use minimal text, diagrams, and detailed notes. Use the same fly views throughout the concepts. Keep the visuals simple while teaching the technical mechanisms. The demos teach behavior; the slides teach how retrieval works and which design choices matter. Use short formulas, signatures, field names, and predicates when they explain the mechanism. Keep full executable functions in speaker notes and the editor. Repeat a visual when it explains a new step or a useful comparison. The conclusion maps the design choices to other systems.
+The flow is: context, no-memory demo, retrieval lesson, personal-memory build, personal demo, shared-memory lesson, shared-memory build, shared demo, and conclusion. Attendees clone the repository and implement all three builds alongside the presenter. The 22 Google Slides use minimal text, diagrams, and detailed notes. Use the same fly views throughout the concepts. Keep the visuals simple while teaching the technical mechanisms. The demos teach behavior; the slides teach how retrieval works and which design choices matter. Use short formulas, signatures, field names, and predicates when they explain the mechanism. Keep full executable functions in speaker notes and the editor. Repeat a visual when it explains a new step or a useful comparison. The conclusion maps the design choices to other systems.
 
 ## Edit surfaces
 
@@ -18,7 +18,7 @@ The flow is: context, no-memory demo, retrieval lesson, personal-memory build, p
 
 The starter TODOs are intentional. `--solution` runs the completed reference without changing these files. The VS Code explorer shows only these three files and the README.
 
-Runtime and tests live in `_internal/`. Presenter materials and evaluation live in `_maintainer/`. Generated files live in `_internal/artifacts/`. Earlier work and the unused upstream checkout remain in `_internal/archive/`. Downloads exclude `_internal/artifacts/` and `_internal/archive/`.
+Runtime and tests live in `_internal/`. Presenter materials and evaluation live in `_maintainer/`. Generated files live in `_internal/artifacts/`. Earlier work and the unused upstream checkout remain in `_internal/archive/`.
 
 ## Brain and memory boundaries
 
@@ -48,14 +48,11 @@ uv run ruff check
 node --test _internal/tests/test_maze_rerun.cjs
 uv run run.py --verify                # Dense neural integration checks
 uv run run.py --evaluate              # Recompute declared held-out groups
-uv run run.py --export                # Recompute offline playback and build the ZIP
 ```
 
-Keep the native deck, notes, PDF, offline HTML, and ZIP synchronized. Export writes `_internal/artifacts/fly-memory-workshop.zip`.
 
 - [Google Slides](https://docs.google.com/presentation/d/1aj-Nia6P6c8aZw6a_gu1u8tqcZn0tQ2mNLOttiZOWCI/edit)
-- [Existing public ZIP](https://drive.google.com/file/d/1OQzqriEYKj4KyG4AuuVJOAPegMhSYkqY/view). Keep its fallback URL stable. The opening and closing QR codes point to the repository.
 
-The live display streams all eight flies without automatic event holds. The ten-seed gate and opening-group frames match the previous release. Live stream, ownership, and cancellation checks passed.
+All eight flies compute continuously. Playback holds the selected fly’s forks for three seconds by default. The ten-seed gate and opening-group frames match the previous release. Live stream, ownership, and cancellation checks passed.
 
 At handoff, the local server runs completed rehearsal code. Stop it before starting a session with the starter code. Git changes remain uncommitted. Do not commit or push without Dylan's explicit instruction.

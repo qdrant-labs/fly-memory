@@ -1,6 +1,12 @@
 # Workshop instructions
 
-Read `~/.claude/CLAUDE.md`, project `CLAUDE.md`, and applicable project instructions.
+Read the README task for the current build. Maintainers should also read CLAUDE.md and any available user-level instructions.
+
+## Qdrant API for these exercises
+
+Use Python 3.12 and the pinned `qdrant-edge-py==0.8.0` package (`from qdrant_edge import ...`). The launcher installs it from `uv.lock`. The exercise passes an embedded Edge shard into your functions. Use its `update` and `query` methods directly. A hosted service, Docker, API key, and the separate `qdrant-client` package are unnecessary.
+
+The named vector is `view`. Use the supplied scope filter and request payloads so the decision rule can read the observed outcome. Keep the dependencies pinned. Change only the functions named in the current build and run its README check against your saved code.
 
 - Edit `memory.py` for personal memory and `pipeline.py` for shared memory.
 - Keep the brain adapter visible in `fly_brain.py`. Keep plumbing in `_internal/maze/` and `_internal/brain/`.
@@ -15,7 +21,7 @@ Read `~/.claude/CLAUDE.md`, project `CLAUDE.md`, and applicable project instruct
 - Use an explicit local option-to-sensory mapping. The neural readout selects fork options and controls every physical turn. Forward motion is engineered.
 - Pass the approved ten-seed integrated junction gate before new maze UI or slide work. No hidden route or direct motor fallback is approved.
 - Display actual spikes and query results. Label schematic HNSW diagrams explicitly.
-- Preserve previous work in `_internal/archive/`. Exclude archives from workshop downloads.
+- Preserve previous work in `_internal/archive/`.
 - Run `uv run pytest`, `uv run ruff check`, and the neural checks after runtime changes.
 - Only the root agent edits project code. Review agents remain read-only.
 - Do not commit or push without explicit approval.

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 
-function harness(offline=false){
+function harness(){
   const noop=()=>{},graphics=new Proxy({}, {get:(o,k)=>k in o?o[k]:noop});
   class Element{
     constructor(id){this.id=id;this.disabled=false;this.style={};this.dataset={};const classes=new Set();this.classList={toggle:(name,on)=>on?classes.add(name):classes.delete(name),remove:name=>classes.delete(name),contains:name=>classes.has(name)};}
@@ -41,7 +41,6 @@ function harness(offline=false){
     })}};
   };
   const window={devicePixelRatio:1,matchMedia:()=>({matches:false}),addEventListener:noop};
-  if(offline)window.WORKSHOP_DATA={world,positions_b64:Buffer.from(new Float32Array([0,0,10,10]).buffer).toString('base64'),runs:Object.fromEntries(['none','personal','shared'].map(mode=>[`${mode}:normal`,{mode,flies:Array.from({length:8},(_,i)=>({...result(mode),owner:`${mode==='shared'?'B':'A'}${i+1}`})),comparisons:[],world,brain:{readout:{left:[],right:[]}},initial_memories:[],cohort:{}}]))};
   const context=vm.createContext({window,document,fetch,atob,Math:Object.assign(Object.create(Math),{random:()=>.345678}),drawSpecimen:(g,size,heading)=>specimens.push({size,heading}),requestAnimationFrame:noop,console,TextDecoder,structuredClone});
   vm.runInContext(fs.readFileSync('_internal/maze/static/app.js','utf8')+'\nglobalThis.api={start,ready,tick,inspectFork,shownDecision,sourceTraversal,junctionEvidence,viewRotation,imageInto,drawWorld,replayMemory,toggleSteering,addDecision:decision=>bundle.hero.decisions.push(decision),addFrame:frame=>bundle.hero.frames.push(frame),setEvidence:(decision,time,observations=[])=>{bundle.hero.decisions=[decision];bundle.initial_memories=observations;elapsed=time;lastEvidence="";update();},setMode:v=>mode=v,state:()=>({seed,busy,playing,elapsed,disconnected,bundleDisconnected:bundle?.disconnected,count:bundle?.flies.length,streaming:bundle?.streaming}),addMatch:()=>bundle.hero.decisions.push({time:100,choice:0,views:[{hits:[],selected:{score:1,payload:{source_fly:"A6",outcome:"returned"}},applied:true,bearing:0}]})};',context);
   return {api:context.api,get,specimens,sentSeeds,requests:()=>requests,setFail:v=>fail=v,truncate:v=>truncated=v,hold:()=>hold=true,continue:()=>{const done=hold;hold=null;done();},defer:()=>deferred=true,release:()=>{const done=deferred;deferred=null;done();}};
@@ -91,7 +90,7 @@ test('a retrieved observation explains the exact input and neural choice',async(
   assert.equal(h.get('left-option').classList.contains('suppressed'),true);
   assert.equal(h.get('policy').textContent,'Memory suppresses the left option.');
   assert.equal(h.get('decision-choice').textContent,'→');
-  assert.equal(h.get('junction-time').textContent,'Last memory use · 0.1 s');
+  assert.equal(h.get('junction-time').textContent,'Fork 1 · 0.1 s');
 });
 test('returned evidence does not imply an applied exclusion',async()=>{
   const h=harness();await h.api.ready;h.api.setMode('personal');await h.api.start();
@@ -110,12 +109,12 @@ test('an empty search and a missing junction keep input states honest',async()=>
   assert.equal(h.get('memory-title').textContent,'No match ≥ 0.90.');
   assert.equal(h.get('policy').textContent,'Both options enter the brain.');
 });
-test('the last junction stays labelled while current steering and time advance',async()=>{
+test('the fork inputs clear when the fly leaves the crossing',async()=>{
   const h=harness();await h.api.ready;h.api.setMode('personal');await h.api.start();
   h.api.setEvidence(junction(),100);h.api.tick(100);h.api.tick(180);
   assert.equal(h.api.state().elapsed,260);
-  assert.equal(h.get('junction-time').textContent,'Last memory use · 0.1 s');
-  assert.equal(h.get('left-input').textContent,'0');
+  assert.equal(h.get('junction-time').textContent,'Between forks');
+  assert.equal(h.get('left-input').textContent,'—');
   assert.equal(h.get('input').textContent,'Steering input: 0 / 0 Hz');
 });
 
@@ -134,27 +133,21 @@ test('all-excluded recovery displays the actual balanced inputs',async()=>{
   assert.equal(h.get('policy').textContent,'Both options enter the brain.');
 });
 
-test('a useful match remains visible through later empty searches',async()=>{
+test('playback stops at the next crossing and shows its own inputs',async()=>{
   const h=harness();await h.api.ready;h.api.setMode('personal');await h.api.start();
   h.api.setEvidence(junction(),100);
+  h.get('pause-at-forks').checked=true;
   h.api.addDecision({...junction({applied:false,hits:false,rates:[30,30]}),time:200});
   h.api.tick(100);h.api.tick(180);
-  assert.equal(h.get('junction-time').textContent,'Last memory use · 0.1 s');
-  assert.equal(h.get('returned-count').textContent,'1');
-  assert.equal(h.get('left-input').textContent,'0');
-  assert.equal(h.api.state().elapsed,260);
+  assert.equal(h.get('junction-time').textContent,'Fork 2 · 0.2 s');
+  assert.equal(h.get('returned-count').textContent,'0');
+  assert.equal(h.get('left-input').textContent,'30');
+  assert.equal(h.api.state().playing,true);
+  h.api.tick(3100);assert.equal(h.api.state().elapsed,200);
+  h.api.tick(3300);assert.ok(h.api.state().elapsed>200);
+  assert.equal(h.get('left-input').textContent,'—');
 });
 
-test('offline playback preserves eight flies and labels recorded evidence in every stage',async()=>{
-  const h=harness(true);await h.api.ready;
-  for(const mode of ['none','personal','shared']){
-    h.api.setMode(mode);await h.api.start();
-    assert.equal(h.api.state().count,8);assert.equal(h.api.state().playing,true);
-    assert.equal(h.get('playback-source').textContent,'Recorded fallback');
-    assert.equal(h.get('spike-source').textContent,'Recorded spikes');
-  }
-  assert.equal(h.requests(),0);
-});
 
 test('historical inputs cannot appear continuously connected to current spikes',async()=>{
   const h=harness();await h.api.ready;h.api.setMode('personal');await h.api.start();
@@ -166,8 +159,8 @@ test('historical inputs cannot appear continuously connected to current spikes',
   h.api.setEvidence(junction(),300);
   assert.equal(h.get('retrieval-flow').classList.contains('synchronized'),false);
   assert.equal(h.get('brain-time').textContent,'Now · 0.3 s');
-  assert.equal(h.get('junction-time').textContent,'Last memory use · 0.1 s');
-  assert.equal(h.get('left-input').textContent,'0');
+  assert.equal(h.get('junction-time').textContent,'Between forks');
+  assert.equal(h.get('left-capture').children[0].textContent,'—');
 });
 
 test('all eight actors use fly artwork and the selected fly is larger',async()=>{
@@ -203,16 +196,6 @@ test('responsive presentation retains error visibility and named glyphs',()=>{
   for(const id of ['turn','decision-choice'])assert.match(html,new RegExp(`id="${id}"[^>]*role="img"`));
 });
 
-test('offline playback cannot be mislabeled or blocked by the live steering control',async()=>{
-  const h=harness(true);await h.api.ready;await h.api.start();
-  assert.equal(h.get('disconnect').hidden,true);assert.equal(h.get('disconnect').disabled,true);
-  await h.api.toggleSteering();
-  assert.equal(h.api.state().disconnected,false);
-  assert.equal(h.get('playback-source').textContent,'Recorded fallback');
-  h.api.setMode('shared');await h.api.start();
-  assert.equal(h.api.state().playing,true);
-  assert.equal(h.get('playback-source').textContent,'Recorded fallback');
-});
 test('a failed steering request preserves the connected run and restores the toggle',async()=>{
   const h=harness();await h.api.ready;await h.api.start();h.setFail(true);
   await h.api.toggleSteering();
