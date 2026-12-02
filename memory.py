@@ -16,22 +16,29 @@ MIN_SCORE = 0.90
 
 def create_shard(path):
     """Create a shard with one named 192-dimensional cosine vector, view."""
-    raise NotImplementedError("Implement create_shard() in memory.py.")
+    view = EdgeVectorParams(size=192, distance=Distance.Cosine)
+    return EdgeShard.create(str(path), EdgeConfig(vectors={"view": view}))
 
 
 def make_visit(identifier, view_vector, observed):
     """Search by appearance. Keep the completed outcome and its source in the payload."""
-    raise NotImplementedError("Implement make_visit() in memory.py.")
+    return Point(identifier, {"view": view_vector}, observed)
 
 
 def remember(shard, point):
     """Add the supplied observation to Qdrant."""
-    raise NotImplementedError("Implement remember() in memory.py.")
+    shard.update(UpdateOperation.upsert_points([point]))
 
 
 def recall(shard, vector, scope, minimum_score=MIN_SCORE):
     """Search the view vector. Apply the supplied eligibility filter."""
-    raise NotImplementedError("Implement recall() in memory.py.")
+    return shard.query(QueryRequest(
+        query=Query.Nearest(vector, using="view"),
+        limit=10,
+        score_threshold=minimum_score,
+        filter=scope,
+        with_payload=True,
+    ))
 
 
 def decide(hits):

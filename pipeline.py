@@ -5,8 +5,9 @@ from qdrant_edge import FieldCondition, Filter, MatchValue
 
 def sensory_input(warning):
     """A selected warning suppresses this opening. Otherwise supply 30 Hz."""
-    # TODO (hands-on 1): Return 30 Hz when warning is None and 0 Hz otherwise.
-    raise NotImplementedError("Implement sensory_input() in pipeline.py.")
+    if warning is None:
+        return 30.0
+    return 0.0
 
 
 def fork_inputs(left_warning, right_warning):
@@ -22,6 +23,8 @@ def scope(world, protocol, fly, shared=False):
         FieldCondition("world", match=MatchValue(world)),
         FieldCondition("protocol", match=MatchValue(protocol)),
     ]
-    # TODO (hands-on 2): For shared memory, match source_group="A". For personal memory, match source_fly.
-    must.append(FieldCondition("source_fly", match=MatchValue(fly)))
+    if shared:
+        must.append(FieldCondition("source_group", match=MatchValue("A")))
+    else:
+        must.append(FieldCondition("source_fly", match=MatchValue(fly)))
     return Filter(must=must)
